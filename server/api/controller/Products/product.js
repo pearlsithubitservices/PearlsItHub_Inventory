@@ -1,163 +1,160 @@
-const Product = require("../../models/Product");
-const WarehouseStock = require("../../models/WarehouseStock");
-const { protect } = require("../../middleware/auth");
 
-const getProducts = async (req, res) => {
+const Product = require('../../models/Product');
+// CREATE PRODUCT
+exports.createProduct = async (req, res) => {
   try {
     const {
-      search,
+      name,
+      productId,
+      sku,
+      barcode,
       category,
-      status,
-      brand,
-      stockStatus,
-      page = 1,
-      limit = 10,
-    } = req.query;
-    let query = {};
+      unit,
+      purchasePrice,
+      sellingPrice
+    } = req.body;
 
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { sku: { $regex: search, $options: "i" } },
-        { barcode: { $regex: search, $options: "i" } },
-        { brand: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-      ];
-    }
-    if (category) query.category = category;
-    if (status) query.status = status;
-    if (brand) query.brand = brand;
-
-    if (stockStatus === "In Stock") {
-      query.currentStock = { $gt: 10 };
-    } else if (stockStatus === "Low Stock") {
-      query.currentStock = { $gt: 0, $lte: 10 };
-    } else if (stockStatus === "Out of Stock") {
-      query.currentStock = 0;
+    if (!name || !productId || !category || !unit ||
+        purchasePrice === undefined || sellingPrice === undefined) {
+      return res.status(400).json({
+        message: 'Please fill all required fields'
+      });
     }
 
-    const pageNum = Math.max(1, parseInt(page));
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
-    const skip = (pageNum - 1) * limitNum;
+    const existing = await Product.findOne({
+      $or: [
+        { productId },
+        ...(sku ? [{ sku }] : []),
+        ...(barcode ? [{ barcode }] : [])
+      ]
+    });
 
-    const total = await Product.countDocuments(query);
-    const pages = Math.ceil(total / limitNum);
-    const products = await Product.find(query)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limitNum);
+    if (existing) {
+      return res.status(409).json({
+        message: 'Product ID, SKU or Barcode already exists'
+      });
+    }
 
-    res.json({
+    const product = await Product.create({
+      ...req.body,
+      sku: sku || productId,
+      price: sellingPrice,
+      cost: purchasePrice,
+      minStock: req.body.reorderLevel || 0
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Product created successfully',
+      product
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message
+    });
+  }
+};
+
+// GET ALL PRODUCTS
+exports.getProducts = async (req, res) => {
+  try {
+    const products = await Product.find()
+      .populate('supplierId')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
       success: true,
       count: products.length,
-      total,
-      page: pageNum,
-      pages,
-      products,
+      products
     });
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({
+      message: error.message
+    });
   }
 };
 
-const getProductStats = async (req, res) => {
+// GET SINGLE PRODUCT
+exports.getProductById = async (req, res) => {
   try {
-    const total = await Product.countDocuments();
-    const active = await Product.countDocuments({ status: "active" });
-    const inactive = await Product.countDocuments({ status: "inactive" });
-    const outOfStock = await Product.countDocuments({ currentStock: 0 });
-    const categories = await Product.distinct("category");
-    res.json({
+    const product = await Product.findById(req.params.id)
+      .populate('supplierId');
+
+    if (!product) {
+      return res.status(404).json({
+        message: 'Product not found'
+      });
+    }
+
+    res.status(200).json({
       success: true,
-      stats: {
-        total,
-        active,
-        inactive,
-        outOfStock,
-        categories: categories.length,
+      product
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message
+    });
+  }
+};
+
+// UPDATE PRODUCT
+exports.updateProduct = async (req, res) => {
+  try {
+    const product = await Product.findByIdAndUpdate(
+      req.params.id,
+      {
+        ...req.body,
+        price: req.body.sellingPrice,
+        cost: req.body.purchasePrice,
+        minStock: req.body.reorderLevel
       },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!product) {
+      return res.status(404).json({
+        message: 'Product not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Product updated successfully',
+      product
     });
+
   } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-const getProductStock = async (req, res) => {
-  try {
-    const product = await Product.findById(req.params.id);
-    if (!product) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Product not found" });
-    }
-
-    const warehouseStock = await WarehouseStock.find({
-      product: req.params.id,
-    }).populate("warehouse", "name location");
-
-    res.json({ success: true, product, warehouseStock });
-  } catch (error) {
-    console.error("Error fetching product:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-const getProduct = async (req, res) => {
-  try {
-    const product = await Product.findById(req.params.id);
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
-    res.json({ success: true, product });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-const createProduct = async (req, res) => {
-  try {
-    const product = await Product.create(req.body);
-    res.status(201).json({ success: true, product });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-const updateProduct = async (req, res) => {
-  try {
-    let product = await Product.findById(req.params.id);
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
-    product = await Product.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
+    res.status(500).json({
+      message: error.message
     });
-    res.json({ success: true, product });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
   }
 };
 
-const deleteProduct = async (req, res) => {
+// DELETE PRODUCT
+exports.deleteProduct = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
-    await product.deleteOne();
-    res.json({ success: true, message: "Product deleted" });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
+    const product = await Product.findByIdAndDelete(req.params.id);
 
-module.exports = {
-  getProducts,
-  getProductStats,
-  getProductStock,
-  getProduct,
-  createProduct,
-  updateProduct,
-  deleteProduct,
+    if (!product) {
+      return res.status(404).json({
+        message: 'Product not found'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Product deleted successfully'
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message
+    });
+  }
 };

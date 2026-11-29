@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const connectDB = require("./config/db");
 
+
 dotenv.config();
 connectDB();
 
@@ -21,6 +22,7 @@ app.use("/api/suppliers", require("./api/routes/Suppliers/supplier"));
 app.use("/api/dashboard", require("./api/routes/Dashboard/dashboard"));
 app.use("/api/warehouses", require("./api/routes/Warehouses/warehouse"));
 app.use("/api/purchases", require("./api/routes/Purchases/purchase"));
+
 app.use(
   "/api/stock-history",
   require("./api/routes/StockHistory/stockHistory"),

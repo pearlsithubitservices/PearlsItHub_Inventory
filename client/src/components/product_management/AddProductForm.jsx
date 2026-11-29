@@ -22,61 +22,60 @@ const Field = ({ label, required, children }) => (
 );
 
 const initialForm = {
+  // Basic Information
   productName: "",
   productId: "",
-  productType: "",
-  description: "",
   barcode: "",
-  sellInPack: "",
-  warranty: "",
-  productExpiryDate: "",
+  description: "",
   category: "",
   subCategory: "",
   brand: "",
+  unit: "",
+  sellInPack: "",
+
+  // Product Details
   hsnSacCode: "",
   tagForProduct: "",
-  perishableProduct: "",
+  perishableProduct: "No",
   weightInGm: "",
-  mrp: "",
   sizeInCm: "",
-  purchasePrice: "",
   dateOfManufacture: "",
   mfgLicenseNumber: "",
-  unit: "",
+
+  // Pricing & Tax
+  purchasePrice: "",
   sellingPrice: "",
+  mrp: "",
   taxRate: "",
-  countryOfOrigin: "",
   discount: "",
-  currentStock: "",
+
+  // Inventory Settings
+  trackInventory: true,
+  trackBatch: false,
+  trackExpiry: false,
   reorderLevel: "",
-  warehouseLocation: "",
-  shipmentTime: "",
-  warrantyInventory: "",
-  counterfeitProduct: "",
-  inventoryLocation: "",
-  batchNumber: "",
-  binLocation: "",
-  region: "",
-  supplierName: "",
-  invoiceNumber: "",
-  lastDate: "",
-  supplierLicenseNumber: "",
-  supplierContactNumber: "",
-  invoiceDate: "",
-  batchId: "",
+
+  // Supplier Information
+  supplierId: "",
+  supplierProductCode: "",
+
+  // Additional Product Details
   manufacturer: "",
-  color: "",
-  country: "",
   modelName: "",
+  color: "",
   material: "",
   speciality: "",
   tasteFragrance: "",
+
+  // Product Images
+  productImage: null,
+  galleryImages: [],
+
+  // Product Status
   productStatus: "Active",
   publishOnStore: "Yes",
   allowPurchase: "Yes",
   allowSales: "Yes",
-  productImage: null,
-  galleryImages: [],
 };
 
 export default function AddProductForm({ onBack, onProductAdded }) {
@@ -90,127 +89,143 @@ export default function AddProductForm({ onBack, onProductAdded }) {
   const handleRadio = (field, value) => () =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+ 
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
 
-    try {
-      const payload = {
-        name: form.productName,
-        productId: form.productId,
-        productType: form.productType,
-        description: form.description,
-        barcode: form.barcode,
-        sellInPack: form.sellInPack,
-        warranty: form.warranty,
-        productExpiryDate: form.productExpiryDate || undefined,
-        category: form.category,
-        subCategory: form.subCategory,
-        brand: form.brand,
-        hsnSacCode: form.hsnSacCode,
-        tagForProduct: form.tagForProduct,
-        perishableProduct: form.perishableProduct,
-        weightInGm: form.weightInGm ? Number(form.weightInGm) : undefined,
-        mrp: form.mrp ? Number(form.mrp) : undefined,
-        sizeInCm: form.sizeInCm,
-        purchasePrice: form.purchasePrice
-          ? Number(form.purchasePrice)
-          : undefined,
-        dateOfManufacture: form.dateOfManufacture || undefined,
-        mfgLicenseNumber: form.mfgLicenseNumber,
-        unit: form.unit,
-        sellingPrice: form.sellingPrice ? Number(form.sellingPrice) : undefined,
-        taxRate: form.taxRate ? Number(form.taxRate) : undefined,
-        countryOfOrigin: form.countryOfOrigin,
-        discount: form.discount ? Number(form.discount) : undefined,
-        currentStock: form.currentStock ? Number(form.currentStock) : 0,
-        reorderLevel: form.reorderLevel ? Number(form.reorderLevel) : undefined,
-        warehouseLocation: form.warehouseLocation,
-        shipmentTime: form.shipmentTime,
-        warrantyInventory: form.warrantyInventory,
-        counterfeitProduct: form.counterfeitProduct,
-        inventoryLocation: form.inventoryLocation,
-        batchNumber: form.batchNumber,
-        binLocation: form.binLocation,
-        region: form.region,
-        supplierName: form.supplierName,
-        invoiceNumber: form.invoiceNumber,
-        lastDate: form.lastDate || undefined,
-        supplierLicenseNumber: form.supplierLicenseNumber,
-        supplierContactNumber: form.supplierContactNumber,
-        invoiceDate: form.invoiceDate || undefined,
-        batchId: form.batchId,
-        manufacturer: form.manufacturer,
-        color: form.color,
-        country: form.country,
-        modelName: form.modelName,
-        material: form.material,
-        speciality: form.speciality,
-        tasteFragrance: form.tasteFragrance,
-        status: form.productStatus === "Active" ? "active" : "inactive",
-        publishOnStore: form.publishOnStore === "Yes",
-        allowPurchase: form.allowPurchase === "Yes",
-        allowSales: form.allowSales === "Yes",
-        imageUrl: form.productImage?.url || "",
-        imagePublicId: form.productImage?.publicId || "",
-        galleryImages: form.galleryImages || [],
-        stock: form.currentStock ? Number(form.currentStock) : 0,
-        price: form.sellingPrice ? Number(form.sellingPrice) : 0,
-        cost: form.purchasePrice ? Number(form.purchasePrice) : 0,
-        sku: form.barcode || form.productId || `PRD-${Date.now()}`,
-        minStock: form.reorderLevel ? Number(form.reorderLevel) : 5,
-      };
+  try {
+    const payload = {
+      // Basic Information
+      name: form.productName.trim(),
+      productId: form.productId,
+      barcode: form.barcode,
+      description: form.description,
+      category: form.category,
+      subCategory: form.subCategory,
+      brand: form.brand,
 
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_URL}/products`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(payload),
-      });
+      // Pricing & Tax
+      unit: form.unit,
+      purchasePrice: Number(form.purchasePrice) || 0,
+      sellingPrice: Number(form.sellingPrice) || 0,
+      mrp: form.mrp ? Number(form.mrp) : undefined,
+      hsnSacCode: form.hsnSacCode,
+      taxRate: Number(form.taxRate) || 0,
+      discount: Number(form.discount) || 0,
 
-      const data = await res.json();
+      // Product Settings
+      sellInPack: form.sellInPack,
+      perishableProduct: form.perishableProduct,
+      trackInventory: form.trackInventory,
+      trackBatch: form.trackBatch,
+      trackExpiry: form.trackExpiry,
+      reorderLevel: Number(form.reorderLevel) || 0,
 
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to add product");
-      }
+      // Additional Information
+      manufacturer: form.manufacturer,
+      weightInGm: form.weightInGm
+        ? Number(form.weightInGm)
+        : undefined,
 
-      if (onProductAdded) onProductAdded(data.product);
-      onBack();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      // Product Status
+      status:
+        form.productStatus === "Active"
+          ? "active"
+          : "inactive",
+
+      publishOnStore: form.publishOnStore === "Yes",
+      allowPurchase: form.allowPurchase === "Yes",
+      allowSales: form.allowSales === "Yes",
+
+      // Images
+     // Images
+imageUrl: form.productImage?.url || "",
+imagePublicId: form.productImage?.publicId || "",
+galleryImages: form.galleryImages || [],
+
+      // Existing application compatibility
+      stock: 0,
+      price: Number(form.sellingPrice) || 0,
+      cost: Number(form.purchasePrice) || 0,
+      sku:
+        form.productId ||
+        form.barcode ||
+        `PRD-${Date.now()}`,
+      minStock: Number(form.reorderLevel) || 0,
+    };
+
+    const token = localStorage.getItem("token");
+
+    const res = await fetch(`${API_URL}/products`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token
+          ? { Authorization: `Bearer ${token}` }
+          : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(
+        data.message || "Failed to add product"
+      );
     }
-  };
+
+    if (onProductAdded) {
+      onProductAdded(data.product);
+    }
+
+    onBack();
+
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-slate-900">Add Product</h2>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="px-4 py-1.5 rounded-lg bg-white text-slate-700 text-sm font-semibold border border-slate-200 hover:bg-slate-50 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form="addProductForm"
-            disabled={loading}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-white text-sm font-semibold shadow-md hover:opacity-95 transition-all disabled:opacity-50"
-            style={{
-              background: `linear-gradient(135deg, ${ACCENT_2} 0%, ${ACCENT} 100%)`,
-            }}
-          >
-            <Save size={14} /> {loading ? "Saving..." : "Save Product"}
-          </button>
-        </div>
+      
+<div className="flex items-center gap-3">
+  <button
+    type="button"
+    onClick={onBack}
+    disabled={loading}
+    className="px-4 py-2 rounded-lg bg-white text-slate-600 text-sm font-semibold border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50"
+  >
+    Cancel
+  </button>
+
+  <button
+    type="submit"
+    form="addProductForm"
+    disabled={loading}
+    className="flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-[#1e5fa5] text-white text-sm font-semibold shadow-sm hover:bg-[#174b85] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+  >
+    {loading ? (
+      <>
+        <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+        Saving...
+      </>
+    ) : (
+      <>
+        <Save size={15} />
+        Save Product
+      </>
+    )}
+  </button>
+</div>
+
       </div>
 
       {error && (
@@ -221,738 +236,750 @@ export default function AddProductForm({ onBack, onProductAdded }) {
 
       <form id="addProductForm" onSubmit={handleSubmit} className="space-y-4">
         {/* Product Information */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Product Information
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Product Name" required>
-              <input
-                type="text"
-                value={form.productName}
-                onChange={handleChange("productName")}
-                required
-                className={inputCls}
-                placeholder="Enter product name"
-              />
-            </Field>
-            <Field label="Barcode" required>
-              <input
-                type="text"
-                value={form.barcode}
-                onChange={handleChange("barcode")}
-                required
-                className={inputCls}
-                placeholder="Enter barcode number"
-              />
-            </Field>
-            <Field label="Product ID">
-              <input
-                type="text"
-                value={form.productId}
-                onChange={handleChange("productId")}
-                className={inputCls}
-                placeholder="Enter product ID"
-              />
-            </Field>
-            <Field label="Sell in Pack" required>
-              <input
-                type="text"
-                value={form.sellInPack}
-                onChange={handleChange("sellInPack")}
-                required
-                className={inputCls}
-                placeholder="Enter Sell in Pack"
-              />
-            </Field>
-            <Field label="Product Type">
-              <input
-                type="text"
-                value={form.productType}
-                onChange={handleChange("productType")}
-                className={inputCls}
-                placeholder="Enter product type"
-              />
-            </Field>
-            <Field label="Warranty" required>
-              <select
-                value={form.warranty}
-                onChange={handleChange("warranty")}
-                required
-                className={selectCls}
-              >
-                <option value="">Select Duration</option>
-                <option>3 Months</option>
-                <option>6 Months</option>
-                <option>1 Year</option>
-                <option>2 Years</option>
-                <option>3 Years</option>
-                <option>5 Years</option>
-                <option>Lifetime</option>
-              </select>
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="Description">
-                <textarea
-                  value={form.description}
-                  onChange={handleChange("description")}
-                  rows={3}
-                  className={`${inputCls} resize-none`}
-                  placeholder="Describe your product..."
-                />
-              </Field>
-            </div>
-            <Field label="Product Expiry Date" required>
-              <input
-                type="date"
-                value={form.productExpiryDate}
-                onChange={handleChange("productExpiryDate")}
-                required
-                className={inputCls}
-              />
-            </Field>
-          </div>
-        </div>
+       
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="flex items-center justify-between mb-4">
+    <div>
+      <h3 className="text-base font-bold text-slate-900">
+        Basic Information
+      </h3>
+      <p className="text-xs text-slate-500 mt-1">
+        Enter the essential details of your product
+      </p>
+    </div>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+    <Field label="Product Name" required>
+      <input
+        type="text"
+        value={form.productName}
+        onChange={handleChange("productName")}
+        required
+        className={inputCls}
+        placeholder="Enter product name"
+      />
+    </Field>
+
+    <Field label="Product ID / SKU" required>
+      <input
+        type="text"
+        value={form.productId}
+        onChange={handleChange("productId")}
+        required
+        className={inputCls}
+        placeholder="Enter product ID or SKU"
+      />
+    </Field>
+
+    <Field label="Barcode">
+      <input
+        type="text"
+        value={form.barcode}
+        onChange={handleChange("barcode")}
+        className={inputCls}
+        placeholder="Scan or enter barcode"
+      />
+    </Field>
+
+    <Field label="Category" required>
+      <select
+        value={form.category}
+        onChange={handleChange("category")}
+        required
+        className={selectCls}
+      >
+        <option value="">Select category</option>
+        <option value="Bakery">Bakery</option>
+        <option value="Beverages">Beverages</option>
+        <option value="Snacks">Snacks</option>
+        <option value="Raw Materials">Raw Materials</option>
+        <option value="Packaged Products">Packaged Products</option>
+        <option value="Others">Others</option>
+      </select>
+    </Field>
+
+    <Field label="Sub Category">
+      <input
+        type="text"
+        value={form.subCategory}
+        onChange={handleChange("subCategory")}
+        className={inputCls}
+        placeholder="Enter subcategory"
+      />
+    </Field>
+
+    <Field label="Brand">
+      <input
+        type="text"
+        value={form.brand}
+        onChange={handleChange("brand")}
+        className={inputCls}
+        placeholder="Enter brand name"
+      />
+    </Field>
+
+    <Field label="Unit" required>
+      <select
+        value={form.unit}
+        onChange={handleChange("unit")}
+        required
+        className={selectCls}
+      >
+        <option value="">Select unit</option>
+        <option value="Piece">Piece</option>
+        <option value="Kg">Kg</option>
+        <option value="Gram">Gram</option>
+        <option value="Liter">Liter</option>
+        <option value="Box">Box</option>
+        <option value="Pack">Pack</option>
+        <option value="NOS">NOS</option>
+      </select>
+    </Field>
+
+    <Field label="Pack Quantity">
+      <input
+        type="number"
+        min="1"
+        value={form.sellInPack}
+        onChange={handleChange("sellInPack")}
+        className={inputCls}
+        placeholder="Enter pack quantity"
+      />
+    </Field>
+
+    <div className="sm:col-span-2">
+      <Field label="Description">
+        <textarea
+          value={form.description}
+          onChange={handleChange("description")}
+          rows={3}
+          className={`${inputCls} resize-none`}
+          placeholder="Enter product description..."
+        />
+      </Field>
+    </div>
+
+  </div>
+</div>
+
 
         {/* Classification */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Classification
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Category" required>
-              <select
-                value={form.category}
-                onChange={handleChange("category")}
-                required
-                className={selectCls}
-              >
-                <option value="">All Category</option>
-                <option>Electronics</option>
-                <option>Furnitures</option>
-                <option>Accessories</option>
-                <option>Hardwares</option>
-                <option>Clothing</option>
-                <option>Grocery</option>
-              </select>
-            </Field>
-            <Field label="Sub Category" required>
-              <select
-                value={form.subCategory}
-                onChange={handleChange("subCategory")}
-                required
-                className={selectCls}
-              >
-                <option value="">All Sub Category</option>
-                <option>Laptops</option>
-                <option>Monitors</option>
-                <option>Peripherals</option>
-                <option>Chairs</option>
-                <option>Audio</option>
-                <option>Accessories</option>
-              </select>
-            </Field>
-            <Field label="Brand" required>
-              <input
-                type="text"
-                value={form.brand}
-                onChange={handleChange("brand")}
-                required
-                className={inputCls}
-                placeholder="Enter brand"
-              />
-            </Field>
-            <Field label="HSN / SAC Code" required>
-              <input
-                type="text"
-                value={form.hsnSacCode}
-                onChange={handleChange("hsnSacCode")}
-                required
-                className={inputCls}
-                placeholder="Enter HSN / SAC Code"
-              />
-            </Field>
-            <Field label="Tag for Product" required>
-              <input
-                type="text"
-                value={form.tagForProduct}
-                onChange={handleChange("tagForProduct")}
-                required
-                className={inputCls}
-                placeholder="Enter Brand Name"
-              />
-            </Field>
-            <Field label="Perishable Product" required>
-              <select
-                value={form.perishableProduct}
-                onChange={handleChange("perishableProduct")}
-                required
-                className={selectCls}
-              >
-                <option value="">Select Yes / No</option>
-                <option>Yes</option>
-                <option>No</option>
-              </select>
-            </Field>
-            <Field label="Weight (in gm)" required>
-              <input
-                type="number"
-                value={form.weightInGm}
-                onChange={handleChange("weightInGm")}
-                required
-                className={inputCls}
-                placeholder="Enter weight (gm)"
-              />
-            </Field>
-            <Field label="M.R.P (Rs)" required>
-              <input
-                type="number"
-                value={form.mrp}
-                onChange={handleChange("mrp")}
-                required
-                className={inputCls}
-                placeholder="Enter M.R.P"
-              />
-            </Field>
-            <Field label="Size (in cm)" required>
-              <input
-                type="text"
-                value={form.sizeInCm}
-                onChange={handleChange("sizeInCm")}
-                required
-                className={inputCls}
-                placeholder="Enter Dimensions"
-              />
-            </Field>
-            <Field label="Purchase Price (Rs)" required>
-              <input
-                type="number"
-                value={form.purchasePrice}
-                onChange={handleChange("purchasePrice")}
-                required
-                className={inputCls}
-                placeholder="Enter Purchase Price"
-              />
-            </Field>
-            <Field label="Date of Manufacture" required>
-              <input
-                type="date"
-                value={form.dateOfManufacture}
-                onChange={handleChange("dateOfManufacture")}
-                required
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Mfg License Number" required>
-              <input
-                type="text"
-                value={form.mfgLicenseNumber}
-                onChange={handleChange("mfgLicenseNumber")}
-                required
-                className={inputCls}
-                placeholder="Enter License Number"
-              />
-            </Field>
-          </div>
-        </div>
+       
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="mb-4">
+    <h3 className="text-base font-bold text-slate-900">
+      Product Details
+    </h3>
+    <p className="text-xs text-slate-500 mt-1">
+      Configure tax classification and product attributes
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+    <Field label="HSN / SAC Code">
+      <input
+        type="text"
+        value={form.hsnSacCode}
+        onChange={handleChange("hsnSacCode")}
+        className={inputCls}
+        placeholder="Enter HSN / SAC code"
+      />
+    </Field>
+
+    <Field label="Product Tags">
+      <input
+        type="text"
+        value={form.tagForProduct}
+        onChange={handleChange("tagForProduct")}
+        className={inputCls}
+        placeholder="Enter product tags"
+      />
+    </Field>
+
+    <Field label="Perishable Product">
+      <select
+        value={form.perishableProduct}
+        onChange={handleChange("perishableProduct")}
+        className={selectCls}
+      >
+        <option value="No">No</option>
+        <option value="Yes">Yes</option>
+      </select>
+    </Field>
+
+    <Field label="Weight (gm)">
+      <input
+        type="number"
+        min="0"
+        value={form.weightInGm}
+        onChange={handleChange("weightInGm")}
+        className={inputCls}
+        placeholder="Enter weight in grams"
+      />
+    </Field>
+
+   
+
+    <Field label="Size / Dimensions">
+      <input
+        type="text"
+        value={form.sizeInCm}
+        onChange={handleChange("sizeInCm")}
+        className={inputCls}
+        placeholder="e.g. 10 x 15 x 5 cm"
+      />
+    </Field>
+
+    <Field label="Date of Manufacture">
+      <input
+        type="date"
+        value={form.dateOfManufacture}
+        onChange={handleChange("dateOfManufacture")}
+        className={inputCls}
+      />
+    </Field>
+
+    <Field label="Manufacturing License Number">
+      <input
+        type="text"
+        value={form.mfgLicenseNumber}
+        onChange={handleChange("mfgLicenseNumber")}
+        className={inputCls}
+        placeholder="Enter license number"
+      />
+    </Field>
+
+  </div>
+</div>
+
 
         {/* Pricing Information */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Pricing Information
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Unit" required>
-              <select
-                value={form.unit}
-                onChange={handleChange("unit")}
-                required
-                className={selectCls}
-              >
-                <option value="">Select Unit</option>
-                <option>NOS</option>
-                <option>Box</option>
-                <option>Kg</option>
-                <option>Liter</option>
-                <option>Set</option>
-                <option>Pack</option>
-                <option>Piece</option>
-              </select>
-            </Field>
-            <Field label="Country Of Origin" required>
-              <input
-                type="text"
-                value={form.countryOfOrigin}
-                onChange={handleChange("countryOfOrigin")}
-                required
-                className={inputCls}
-                placeholder="Enter Country of Origin"
-              />
-            </Field>
-            <Field label="Selling Price (Rs)" required>
-              <input
-                type="number"
-                value={form.sellingPrice}
-                onChange={handleChange("sellingPrice")}
-                required
-                className={inputCls}
-                placeholder="Enter Selling Price"
-              />
-            </Field>
-            <Field label="Discount">
-              <input
-                type="number"
-                value={form.discount}
-                onChange={handleChange("discount")}
-                className={inputCls}
-                placeholder="Enter Discount"
-              />
-            </Field>
-            <Field label="Tax Rate" required>
-              <input
-                type="number"
-                value={form.taxRate}
-                onChange={handleChange("taxRate")}
-                required
-                className={inputCls}
-                placeholder="Enter Tax Rate"
-              />
-            </Field>
-          </div>
-        </div>
+      
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="mb-4">
+    <h3 className="text-base font-bold text-slate-900">
+      Pricing & Tax Information
+    </h3>
+    <p className="text-xs text-slate-500 mt-1">
+      Set product purchase, selling price and applicable tax
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+   
+
+    <Field label="Purchase Price (₹)" required>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        value={form.purchasePrice}
+        onChange={handleChange("purchasePrice")}
+        required
+        className={inputCls}
+        placeholder="Enter purchase price"
+      />
+    </Field>
+
+    <Field label="Selling Price (₹)" required>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        value={form.sellingPrice}
+        onChange={handleChange("sellingPrice")}
+        required
+        className={inputCls}
+        placeholder="Enter selling price"
+      />
+    </Field>
+
+    <Field label="MRP (₹)">
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        value={form.mrp}
+        onChange={handleChange("mrp")}
+        className={inputCls}
+        placeholder="Enter MRP"
+      />
+    </Field>
+
+    <Field label="Discount">
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        value={form.discount}
+        onChange={handleChange("discount")}
+        className={inputCls}
+        placeholder="Enter discount"
+      />
+    </Field>
+
+    <Field label="GST / Tax Rate (%)" required>
+      <select
+        value={form.taxRate}
+        onChange={handleChange("taxRate")}
+        required
+        className={selectCls}
+      >
+        <option value="">Select tax rate</option>
+        <option value="0">0%</option>
+        <option value="5">5%</option>
+        <option value="12">12%</option>
+        <option value="18">18%</option>
+        <option value="28">28%</option>
+      </select>
+    </Field>
+
+  </div>
+</div>
+
 
         {/* Inventory & Warehouse Information */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Inventory & Warehouse Information
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Current Stock" required>
-              <input
-                type="number"
-                value={form.currentStock}
-                onChange={handleChange("currentStock")}
-                required
-                className={inputCls}
-                placeholder="Enter available quantity"
-              />
-            </Field>
-            <Field label="Counterfeit Product" required>
-              <input
-                type="text"
-                value={form.counterfeitProduct}
-                onChange={handleChange("counterfeitProduct")}
-                required
-                className={inputCls}
-                placeholder="Enter counterfeit product"
-              />
-            </Field>
-            <Field label="Reorder Level" required>
-              <input
-                type="number"
-                value={form.reorderLevel}
-                onChange={handleChange("reorderLevel")}
-                required
-                className={inputCls}
-                placeholder="Enter reorder level"
-              />
-            </Field>
-            <Field label="Inventory Location" required>
-              <input
-                type="text"
-                value={form.inventoryLocation}
-                onChange={handleChange("inventoryLocation")}
-                required
-                className={inputCls}
-                placeholder="Enter inventory location"
-              />
-            </Field>
-            <Field label="Warehouse Location" required>
-              <input
-                type="text"
-                value={form.warehouseLocation}
-                onChange={handleChange("warehouseLocation")}
-                required
-                className={inputCls}
-                placeholder="Enter warehouse location"
-              />
-            </Field>
-            <Field label="Batch Number" required>
-              <input
-                type="text"
-                value={form.batchNumber}
-                onChange={handleChange("batchNumber")}
-                required
-                className={inputCls}
-                placeholder="Enter batch number"
-              />
-            </Field>
-            <Field label="Shipment Time" required>
-              <input
-                type="text"
-                value={form.shipmentTime}
-                onChange={handleChange("shipmentTime")}
-                required
-                className={inputCls}
-                placeholder="Enter Shipment Time"
-              />
-            </Field>
-            <Field label="Bin Location" required>
-              <input
-                type="text"
-                value={form.binLocation}
-                onChange={handleChange("binLocation")}
-                required
-                className={inputCls}
-                placeholder="Enter Bin Location"
-              />
-            </Field>
-            <Field label="Warranty" required>
-              <select
-                value={form.warrantyInventory}
-                onChange={handleChange("warrantyInventory")}
-                required
-                className={selectCls}
-              >
-                <option value="">Select Duration</option>
-                <option>3 Months</option>
-                <option>6 Months</option>
-                <option>1 Year</option>
-                <option>2 Years</option>
-                <option>3 Years</option>
-              </select>
-            </Field>
-            <Field label="Region" required>
-              <select
-                value={form.region}
-                onChange={handleChange("region")}
-                required
-                className={selectCls}
-              >
-                <option value="">Select region</option>
-                <option>North</option>
-                <option>South</option>
-                <option>East</option>
-                <option>West</option>
-                <option>Central</option>
-                <option>Northeast</option>
-              </select>
-            </Field>
-          </div>
-        </div>
+       
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="mb-4">
+    <h3 className="text-base font-bold text-slate-900">
+      Inventory Settings
+    </h3>
+    <p className="text-xs text-slate-500 mt-1">
+      Configure stock tracking and replenishment settings
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+    <Field label="Reorder Level" required>
+      <input
+        type="number"
+        min="0"
+        value={form.reorderLevel}
+        onChange={handleChange("reorderLevel")}
+        required
+        className={inputCls}
+        placeholder="Enter minimum stock level"
+      />
+    </Field>
+
+    <Field label="Track Inventory">
+      <select
+        value={form.trackInventory ? "Yes" : "No"}
+        onChange={(e) =>
+          setForm((prev) => ({
+            ...prev,
+            trackInventory: e.target.value === "Yes",
+          }))
+        }
+        className={selectCls}
+      >
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+    </Field>
+
+    <Field label="Track Batch">
+      <select
+        value={form.trackBatch ? "Yes" : "No"}
+        onChange={(e) =>
+          setForm((prev) => ({
+            ...prev,
+            trackBatch: e.target.value === "Yes",
+          }))
+        }
+        className={selectCls}
+      >
+        <option value="No">No</option>
+        <option value="Yes">Yes</option>
+      </select>
+    </Field>
+
+    <Field label="Track Expiry">
+      <select
+        value={form.trackExpiry ? "Yes" : "No"}
+        onChange={(e) =>
+          setForm((prev) => ({
+            ...prev,
+            trackExpiry: e.target.value === "Yes",
+          }))
+        }
+        className={selectCls}
+      >
+        <option value="No">No</option>
+        <option value="Yes">Yes</option>
+      </select>
+    </Field>
+
+  </div>
+
+  <div className="mt-4 rounded-lg bg-blue-50 border border-blue-100 p-3">
+    <p className="text-xs font-semibold text-blue-800">
+      Branch-wise stock management
+    </p>
+    <p className="text-xs text-blue-700 mt-1">
+      Stock quantities, warehouse locations and bin locations
+      will be maintained separately for each branch.
+    </p>
+  </div>
+</div>
+
 
         {/* Supplier Information */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Supplier Information
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Supplier Name" required>
-              <input
-                type="text"
-                value={form.supplierName}
-                onChange={handleChange("supplierName")}
-                required
-                className={inputCls}
-                placeholder="Enter supplier name"
-              />
-            </Field>
-            <Field label="Supplier Contact Number" required>
-              <input
-                type="tel"
-                value={form.supplierContactNumber}
-                onChange={handleChange("supplierContactNumber")}
-                required
-                className={inputCls}
-                placeholder="Enter supplier contact number"
-              />
-            </Field>
-            <Field label="Invoice Number" required>
-              <input
-                type="text"
-                value={form.invoiceNumber}
-                onChange={handleChange("invoiceNumber")}
-                required
-                className={inputCls}
-                placeholder="Enter Invoice Number"
-              />
-            </Field>
-            <Field label="Invoice Date" required>
-              <input
-                type="date"
-                value={form.invoiceDate}
-                onChange={handleChange("invoiceDate")}
-                required
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Last Date" required>
-              <input
-                type="date"
-                value={form.lastDate}
-                onChange={handleChange("lastDate")}
-                required
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Batch ID" required>
-              <input
-                type="text"
-                value={form.batchId}
-                onChange={handleChange("batchId")}
-                required
-                className={inputCls}
-                placeholder="Enter Batch ID"
-              />
-            </Field>
-            <Field label="License Number" required>
-              <input
-                type="text"
-                value={form.supplierLicenseNumber}
-                onChange={handleChange("supplierLicenseNumber")}
-                required
-                className={inputCls}
-                placeholder="Enter License Number"
-              />
-            </Field>
-          </div>
-        </div>
+       
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="flex items-center justify-between mb-4">
+    <div>
+      <h3 className="text-base font-bold text-slate-900">
+        Supplier Information
+      </h3>
+      <p className="text-xs text-slate-500 mt-1">
+        Link an existing supplier to this product (optional)
+      </p>
+    </div>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+    <Field label="Preferred Supplier">
+      <select
+        value={form.supplierId || ""}
+        onChange={handleChange("supplierId")}
+        className={selectCls}
+      >
+        <option value="">Select supplier</option>
+        {/* Load supplier options from Supplier Management API */}
+      </select>
+    </Field>
+
+    <Field label="Supplier Product Code">
+      <input
+        type="text"
+        value={form.supplierProductCode || ""}
+        onChange={handleChange("supplierProductCode")}
+        className={inputCls}
+        placeholder="Enter supplier product code"
+      />
+    </Field>
+
+  </div>
+
+  <div className="mt-4 rounded-lg bg-blue-50 border border-blue-100 p-3">
+    <p className="text-xs font-semibold text-blue-800">
+      Purchase information
+    </p>
+    <p className="text-xs text-blue-700 mt-1">
+      Supplier invoices, invoice dates, purchase quantities,
+      batch numbers and supplier payments will be recorded
+      in the Purchase Management module.
+    </p>
+  </div>
+</div>
 
         {/* Product Specifications */}
-        <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-          <h3 className="text-base font-bold text-slate-900 mb-3">
-            Product Specifications
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Manufacturer" required>
-              <input
-                type="text"
-                value={form.manufacturer}
-                onChange={handleChange("manufacturer")}
-                required
-                className={inputCls}
-                placeholder="Enter manufacturer"
-              />
-            </Field>
-            <Field label="Model Name" required>
-              <input
-                type="text"
-                value={form.modelName}
-                onChange={handleChange("modelName")}
-                required
-                className={inputCls}
-                placeholder="Enter model name"
-              />
-            </Field>
-            <Field label="Color" required>
-              <input
-                type="text"
-                value={form.color}
-                onChange={handleChange("color")}
-                required
-                className={inputCls}
-                placeholder="Enter color"
-              />
-            </Field>
-            <Field label="Material" required>
-              <input
-                type="text"
-                value={form.material}
-                onChange={handleChange("material")}
-                required
-                className={inputCls}
-                placeholder="Enter material"
-              />
-            </Field>
-            <Field label="Country" required>
-              <input
-                type="text"
-                value={form.country}
-                onChange={handleChange("country")}
-                required
-                className={inputCls}
-                placeholder="Enter country"
-              />
-            </Field>
-            <Field label="Speciality">
-              <input
-                type="text"
-                value={form.speciality}
-                onChange={handleChange("speciality")}
-                className={inputCls}
-                placeholder="Enter Speciality"
-              />
-            </Field>
-            <Field label="Taste / Fragrance">
-              <input
-                type="text"
-                value={form.tasteFragrance}
-                onChange={handleChange("tasteFragrance")}
-                className={inputCls}
-                placeholder="Enter Taste / Fragrance"
-              />
-            </Field>
-          </div>
-        </div>
+      
+<div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+  <div className="mb-4">
+    <h3 className="text-base font-bold text-slate-900">
+      Additional Product Details
+    </h3>
+    <p className="text-xs text-slate-500 mt-1">
+      Add optional specifications and product characteristics
+    </p>
+  </div>
+
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4">
+
+    <Field label="Manufacturer">
+      <input
+        type="text"
+        value={form.manufacturer}
+        onChange={handleChange("manufacturer")}
+        className={inputCls}
+        placeholder="Enter manufacturer"
+      />
+    </Field>
+
+    <Field label="Model Name">
+      <input
+        type="text"
+        value={form.modelName || ""}
+        onChange={handleChange("modelName")}
+        className={inputCls}
+        placeholder="Enter model name"
+      />
+    </Field>
+
+    <Field label="Color">
+      <input
+        type="text"
+        value={form.color || ""}
+        onChange={handleChange("color")}
+        className={inputCls}
+        placeholder="Enter product color"
+      />
+    </Field>
+
+    <Field label="Material">
+      <input
+        type="text"
+        value={form.material || ""}
+        onChange={handleChange("material")}
+        className={inputCls}
+        placeholder="Enter material"
+      />
+    </Field>
+
+    <Field label="Speciality">
+      <input
+        type="text"
+        value={form.speciality || ""}
+        onChange={handleChange("speciality")}
+        className={inputCls}
+        placeholder="Enter product speciality"
+      />
+    </Field>
+
+    <Field label="Taste / Fragrance">
+      <input
+        type="text"
+        value={form.tasteFragrance || ""}
+        onChange={handleChange("tasteFragrance")}
+        className={inputCls}
+        placeholder="Enter taste or fragrance"
+      />
+    </Field>
+
+  </div>
+</div>
+
 
         {/* Product Image & Status */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4 space-y-4">
-            <SingleImageUpload
-              value={form.productImage}
-              onChange={(img) =>
-                setForm((prev) => ({ ...prev, productImage: img }))
-              }
-              label="Product Image"
-            />
-            <GalleryImageUpload
-              value={form.galleryImages}
-              onChange={(imgs) =>
-                setForm((prev) => ({ ...prev, galleryImages: imgs }))
-              }
-              label="Gallery Images"
-            />
-          </div>
-          <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
-            <h3 className="text-base font-bold text-slate-900 mb-3">
-              Product Status
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs font-semibold text-slate-600 mb-1.5">
-                  Status
-                </p>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="productStatus"
-                      value="Active"
-                      checked={form.productStatus === "Active"}
-                      onChange={handleRadio("productStatus", "Active")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      Active
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="productStatus"
-                      value="Inactive"
-                      checked={form.productStatus === "Inactive"}
-                      onChange={handleRadio("productStatus", "Inactive")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      Inactive
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-600 mb-1.5">
-                  Publish on Store / POS
-                </p>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="publishOnStore"
-                      value="Yes"
-                      checked={form.publishOnStore === "Yes"}
-                      onChange={handleRadio("publishOnStore", "Yes")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      Yes
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="publishOnStore"
-                      value="No"
-                      checked={form.publishOnStore === "No"}
-                      onChange={handleRadio("publishOnStore", "No")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      No
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-600 mb-1.5">
-                  Allow purchase
-                </p>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="allowPurchase"
-                      value="Yes"
-                      checked={form.allowPurchase === "Yes"}
-                      onChange={handleRadio("allowPurchase", "Yes")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      Yes
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="allowPurchase"
-                      value="No"
-                      checked={form.allowPurchase === "No"}
-                      onChange={handleRadio("allowPurchase", "No")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      No
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-slate-600 mb-1.5">
-                  Allow Sales
-                </p>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="allowSales"
-                      value="Yes"
-                      checked={form.allowSales === "Yes"}
-                      onChange={handleRadio("allowSales", "Yes")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      Yes
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="allowSales"
-                      value="No"
-                      checked={form.allowSales === "No"}
-                      onChange={handleRadio("allowSales", "No")}
-                      className="w-3.5 h-3.5 text-[#1e5fa5] border-slate-300 focus:ring-[#1e5fa5]"
-                    />
-                    <span className="text-sm font-medium text-slate-700">
-                      No
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
+       
+<div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+  {/* Product Images */}
+  <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+    <div className="mb-4">
+      <h3 className="text-base font-bold text-slate-900">
+        Product Images
+      </h3>
+      <p className="text-xs text-slate-500 mt-1">
+        Upload product cover image and additional images
+      </p>
+    </div>
+
+    <div className="space-y-4">
+     <SingleImageUpload
+  value={form.productImage}
+  onChange={(img) =>
+    setForm((prev) => ({
+      ...prev,
+      productImage: img,
+    }))
+  }
+  label="Main Product Image"
+/>
+
+      <div className="border-t border-slate-100 pt-4">
+        <GalleryImageUpload
+          value={form.galleryImages}
+          onChange={(imgs) =>
+            setForm((prev) => ({
+              ...prev,
+              galleryImages: imgs,
+            }))
+          }
+          label="Gallery Images"
+        />
+      </div>
+    </div>
+  </div>
+
+  {/* Product Settings */}
+  <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
+    <div className="mb-4">
+      <h3 className="text-base font-bold text-slate-900">
+        Product Settings
+      </h3>
+      <p className="text-xs text-slate-500 mt-1">
+        Manage product availability and visibility
+      </p>
+    </div>
+
+    <div className="space-y-4">
+
+      {/* Status */}
+      <div className="flex items-center justify-between gap-3 py-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-700">
+            Product Status
+          </p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Enable or disable this product
+          </p>
         </div>
+
+        <div className="flex items-center gap-2">
+          <span className={`text-xs font-semibold ${
+            form.productStatus === "Active"
+              ? "text-green-600"
+              : "text-slate-400"
+          }`}>
+            {form.productStatus}
+          </span>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={form.productStatus === "Active"}
+            onClick={() =>
+              setForm((prev) => ({
+                ...prev,
+                productStatus:
+                  prev.productStatus === "Active"
+                    ? "Inactive"
+                    : "Active",
+              }))
+            }
+            className={`relative w-10 h-5 rounded-full transition-colors ${
+              form.productStatus === "Active"
+                ? "bg-green-500"
+                : "bg-slate-300"
+            }`}
+          >
+            <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${
+              form.productStatus === "Active"
+                ? "translate-x-5"
+                : "translate-x-0"
+            }`} />
+          </button>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-100" />
+
+      {/* POS Visibility */}
+      <div className="flex items-center justify-between gap-3 py-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-700">
+            Show on POS
+          </p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Display this product in the billing screen
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.publishOnStore === "Yes"}
+          onClick={() =>
+            setForm((prev) => ({
+              ...prev,
+              publishOnStore:
+                prev.publishOnStore === "Yes" ? "No" : "Yes",
+            }))
+          }
+          className={`relative w-10 h-5 rounded-full transition-colors ${
+            form.publishOnStore === "Yes"
+              ? "bg-[#1e5fa5]"
+              : "bg-slate-300"
+          }`}
+        >
+          <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${
+            form.publishOnStore === "Yes"
+              ? "translate-x-5"
+              : "translate-x-0"
+          }`} />
+        </button>
+      </div>
+
+      <div className="border-t border-slate-100" />
+
+      {/* Purchase */}
+      <div className="flex items-center justify-between gap-3 py-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-700">
+            Allow Purchase
+          </p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Allow this product to be added to purchase orders
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.allowPurchase === "Yes"}
+          onClick={() =>
+            setForm((prev) => ({
+              ...prev,
+              allowPurchase:
+                prev.allowPurchase === "Yes" ? "No" : "Yes",
+            }))
+          }
+          className={`relative w-10 h-5 rounded-full transition-colors ${
+            form.allowPurchase === "Yes"
+              ? "bg-[#1e5fa5]"
+              : "bg-slate-300"
+          }`}
+        >
+          <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${
+            form.allowPurchase === "Yes"
+              ? "translate-x-5"
+              : "translate-x-0"
+          }`} />
+        </button>
+      </div>
+
+      <div className="border-t border-slate-100" />
+
+      {/* Sales */}
+      <div className="flex items-center justify-between gap-3 py-2">
+        <div>
+          <p className="text-sm font-semibold text-slate-700">
+            Allow Sales
+          </p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Allow this product to be sold through billing
+          </p>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.allowSales === "Yes"}
+          onClick={() =>
+            setForm((prev) => ({
+              ...prev,
+              allowSales:
+                prev.allowSales === "Yes" ? "No" : "Yes",
+            }))
+          }
+          className={`relative w-10 h-5 rounded-full transition-colors ${
+            form.allowSales === "Yes"
+              ? "bg-[#1e5fa5]"
+              : "bg-slate-300"
+          }`}
+        >
+          <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${
+            form.allowSales === "Yes"
+              ? "translate-x-5"
+              : "translate-x-0"
+          }`} />
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
       </form>
     </div>
   );
