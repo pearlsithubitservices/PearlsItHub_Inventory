@@ -77,14 +77,41 @@ const initialForm = {
   allowPurchase: "Yes",
   allowSales: "Yes",
 };
-
+const categorySubCategories = {
+  Bakery: ["Bread", "Cake", "Cookies", "Pastries", "Buns"],
+  Beverages: ["Juice", "Soft Drinks", "Water", "Tea", "Coffee"],
+  Snacks: ["Chips", "Biscuits", "Chocolates", "Sweets"],
+  "Raw Materials": ["Flour", "Sugar", "Milk", "Butter", "Oil"],
+  "Packaged Products": ["Ready to Eat", "Instant Food", "Packaged Snacks"],
+  Others: ["General", "Miscellaneous"],
+};
 export default function AddProductForm({ onBack, onProductAdded }) {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  const handleChange = (field) => (e) =>
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+const hasUnsavedChanges =
+  JSON.stringify(form) !== JSON.stringify(initialForm);
+
+const handleCancel = () => {
+  if (loading) return;
+
+  if (hasUnsavedChanges) {
+    setShowExitConfirm(true);
+  } else {
+    onBack();
+  }
+};
+  const handleChange = (field) => (e) => {
+  const value = e.target.value;
+
+  setForm((prev) => ({
+    ...prev,
+    [field]: value,
+    ...(field === "category" ? { subCategory: "" } : {}),
+  }));
+};
 
   const handleRadio = (field, value) => () =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -199,7 +226,7 @@ galleryImages: form.galleryImages || [],
 <div className="flex items-center gap-3">
   <button
     type="button"
-    onClick={onBack}
+   onClick={handleCancel}
     disabled={loading}
     className="px-4 py-2 rounded-lg bg-white text-slate-600 text-sm font-semibold border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50"
   >
@@ -299,16 +326,22 @@ galleryImages: form.galleryImages || [],
         <option value="Others">Others</option>
       </select>
     </Field>
+<Field label="Sub Category">
+  <select
+    value={form.subCategory}
+    onChange={handleChange("subCategory")}
+    disabled={!form.category}
+    className={selectCls}
+  >
+    <option value="">Select subcategory</option>
 
-    <Field label="Sub Category">
-      <input
-        type="text"
-        value={form.subCategory}
-        onChange={handleChange("subCategory")}
-        className={inputCls}
-        placeholder="Enter subcategory"
-      />
-    </Field>
+    {(categorySubCategories[form.category] || []).map((sub) => (
+      <option key={sub} value={sub}>
+        {sub}
+      </option>
+    ))}
+  </select>
+</Field>
 
     <Field label="Brand">
       <input
@@ -980,7 +1013,52 @@ galleryImages: form.galleryImages || [],
   </div>
 </div>
 
+
       </form>
+
+      {/* Unsaved Changes Confirmation */}
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              Unsaved Changes
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-500">
+              You have unsaved product details. Do you want to save
+              before leaving this page?
+            </p>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Stay
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onBack()}
+                className="rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
+              >
+                Discard
+              </button>
+
+              <button
+                type="submit"
+                form="addProductForm"
+                disabled={loading}
+                className="rounded-lg bg-[#1e5fa5] px-4 py-2 text-sm font-semibold text-white hover:bg-[#174b85] disabled:opacity-50"
+              >
+                {loading ? "Saving..." : "Save & Exit"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

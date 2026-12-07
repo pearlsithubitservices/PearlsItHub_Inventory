@@ -48,21 +48,21 @@ const Dropdown = ({ label, onChange, options }) => {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  useEffect(() => {
-    if (!open) return;
+useEffect(() => {
+  if (!open) return;
 
-    const handleMouseMove = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setOpen(false);
-      }
-    };
+  const handleClickOutside = (e) => {
+    if (ref.current && !ref.current.contains(e.target)) {
+      setOpen(false);
+    }
+  };
 
-    document.addEventListener("mousemove", handleMouseMove);
+  document.addEventListener("mousedown", handleClickOutside);
 
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-    };
-  }, [open]);
+  return () => {
+    document.removeEventListener("mousedown", handleClickOutside);
+  };
+}, [open]);
 
   return (
     <div ref={ref} className="relative z-20 w-full">
@@ -607,11 +607,22 @@ export default function Products() {
                           (currentPage - 1) * ITEMS_PER_PAGE + idx + 1,
                         ).padStart(2, "0")}
                       </td>
-                      <td className="px-2 py-2">
-                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#0a57c4]/10 to-[#1e5fa5]/15 border border-[#1e5fa5]/10 flex items-center justify-center text-[#1e5fa5]">
-                          <Box size={16} />
-                        </div>
-                      </td>
+                     <td className="px-2 py-2">
+  <div className="w-10 h-10 rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center">
+    {p.imageUrl ? (
+      <img
+        src={p.imageUrl}
+        alt={p.name}
+        className="w-full h-full object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
+    ) : (
+      <Box size={16} className="text-[#1e5fa5]" />
+    )}
+  </div>
+</td>
                       <td className="px-2 py-2">
                         <span className="text-[13px] font-semibold text-slate-800">
                           {p.name}

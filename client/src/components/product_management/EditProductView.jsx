@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { SingleImageUpload, GalleryImageUpload } from "../common/ImageUploader";
 import { API_URL } from "../../api/config";
@@ -85,23 +85,86 @@ function productToForm(p) {
     galleryImages: p.galleryImages || [],
   };
 }
-
+const categorySubCategories = {
+  Electronics: ["Laptops", "Monitors", "Peripherals", "Audio"],
+  Furnitures: ["Chairs", "Tables", "Sofas", "Beds", "Cabinets"],
+  Accessories: ["Accessories"],
+  Hardwares: ["Tools", "Fasteners", "Electrical Supplies", "Plumbing"],
+  Clothing: ["Men", "Women", "Kids"],
+  Grocery: ["Dairy", "Beverages", "Snacks", "Staples"],
+};
 export default function EditProductView({ product, onBack }) {
-  const [form, setForm] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+const [form, setForm] = useState({});
+const [loading, setLoading] = useState(false);
+const [saving, setSaving] = useState(false);
+const [error, setError] = useState("");
+const [success, setSuccess] = useState(false);
+const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  useEffect(() => {
-    if (product) {
-      setForm(productToForm(product));
+const [originalForm, setOriginalForm] = useState(null);
+
+const hasUnsavedChanges =
+  originalForm !== null &&
+  JSON.stringify(form) !== JSON.stringify(originalForm);
+const hasUnsavedChangesRef = useRef(false);
+const onBackRef = useRef(onBack);
+
+hasUnsavedChangesRef.current = hasUnsavedChanges;
+onBackRef.current = onBack;
+const handleCancel = () => {
+  if (saving) return;
+
+  if (hasUnsavedChanges) {
+    setShowExitConfirm(true);
+  } else {
+    onBack();
+  }
+};
+const handleDiscard = () => {
+  setShowExitConfirm(false);
+  setOriginalForm({ ...form });
+  onBack();
+};
+useEffect(() => {
+  // Add a history entry when Edit Product opens
+  window.history.pushState({ productForm: true }, "");
+
+  const handleBrowserBack = () => {
+    if (hasUnsavedChangesRef.current) {
+      // Show confirmation popup
+      setShowExitConfirm(true);
+
+      // Keep the user on the edit page
+      window.history.pushState({ productForm: true }, "");
+    } else {
+      onBackRef.current();
     }
-  }, [product]);
+  };
 
-  const handleChange = (field) => (e) =>
-    setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  window.addEventListener("popstate", handleBrowserBack);
 
+  return () => {
+    window.removeEventListener("popstate", handleBrowserBack);
+  };
+}, []);
+
+ useEffect(() => {
+  if (product) {
+    const initialData = productToForm(product);
+    setForm(initialData);
+    setOriginalForm(initialData);
+  }
+}, [product]);
+
+ const handleChange = (field) => (e) => {
+  const value = e.target.value;
+
+  setForm((prev) => ({
+    ...prev,
+    [field]: value,
+    ...(field === "category" ? { subCategory: "" } : {}),
+  }));
+};
   const handleRadio = (field, value) => () =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
@@ -199,9 +262,11 @@ export default function EditProductView({ product, onBack }) {
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        onBack();
-      }, 1000);
+setOriginalForm({ ...form });
+
+setTimeout(() => {
+  onBack();
+}, 1000);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -219,7 +284,7 @@ export default function EditProductView({ product, onBack }) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onBack}
+            onClick={handleCancel}        
             className="px-4 py-1.5 rounded-lg bg-white text-slate-700 text-sm font-semibold border border-slate-200 hover:bg-slate-50 transition-colors"
           >
             Cancel
@@ -346,38 +411,34 @@ export default function EditProductView({ product, onBack }) {
         <div className="bg-white rounded-lg border border-slate-200/80 shadow-sm p-4">
           <h3 className="text-base font-bold text-slate-900 mb-3">Classification</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-            <Field label="Category" required>
-              <select
-                value={form.category}
-                onChange={handleChange("category")}
-                required
-                className={selectCls}
-              >
-                <option value="">All Category</option>
-                <option>Electronics</option>
-                <option>Furnitures</option>
-                <option>Accessories</option>
-                <option>Hardwares</option>
-                <option>Clothing</option>
-                <option>Grocery</option>
-              </select>
-            </Field>
-            <Field label="Sub Category" required>
-              <select
-                value={form.subCategory}
-                onChange={handleChange("subCategory")}
-                required
-                className={selectCls}
-              >
-                <option value="">All Sub Category</option>
-                <option>Laptops</option>
-                <option>Monitors</option>
-                <option>Peripherals</option>
-                <option>Chairs</option>
-                <option>Audio</option>
-                <option>Accessories</option>
-              </select>
-            </Field>
+  <Field label="Category" required>
+  <select
+    value={form.category}
+    onChange={handleChange("category")}
+    required
+    className={selectCls}
+  >
+    <option value="">Select Category</option>
+    {Object.keys(categorySubCategories).map((cat) => (
+      <option key={cat} value={cat}>{cat}</option>
+    ))}
+  </select>
+</Field>
+
+<Field label="Sub Category" required>
+  <select
+    value={form.subCategory}
+    onChange={handleChange("subCategory")}
+    required
+    disabled={!form.category}
+    className={selectCls}
+  >
+    <option value="">Select Sub Category</option>
+    {(categorySubCategories[form.category] || []).map((sub) => (
+      <option key={sub} value={sub}>{sub}</option>
+    ))}
+  </select>
+</Field>         
             <Field label="Brand" required>
               <input
                 type="text"
@@ -953,7 +1014,51 @@ export default function EditProductView({ product, onBack }) {
             </div>
           </div>
         </div>
+     
       </form>
+
+      {/* Unsaved Changes Confirmation */}
+      {showExitConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-slate-900">
+              Unsaved Changes
+            </h3>
+
+            <p className="mt-2 text-sm text-slate-500">
+              You have unsaved changes to this product.
+              Do you want to save before leaving?
+            </p>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Stay
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDiscard}
+                className="rounded-lg bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
+              >
+                Discard
+              </button>
+
+              <button
+                type="submit"
+                form="editProductForm"
+                disabled={saving}
+                className="rounded-lg bg-[#1e5fa5] px-4 py-2 text-sm font-semibold text-white hover:bg-[#174b85] disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Save & Exit"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

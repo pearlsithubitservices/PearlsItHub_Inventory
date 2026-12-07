@@ -57,20 +57,54 @@ exports.createProduct = async (req, res) => {
 };
 
 // GET ALL PRODUCTS
+// GET ALL PRODUCTS WITH SEARCH AND FILTERS
 exports.getProducts = async (req, res) => {
   try {
-    const products = await Product.find()
-      .populate('supplierId')
-      .sort({ createdAt: -1 });
+    const {
+      search,
+      category,
+      status,
+      brand,
+      page = 1,
+      limit = 10
+    } = req.query;
+
+    const filter = {};
+
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { sku: { $regex: search, $options: "i" } },
+        { barcode: { $regex: search, $options: "i" } }
+      ];
+    }
+
+    if (category) filter.category = category;
+    if (status) filter.status = status;
+    if (brand) filter.brand = brand;
+
+    const pageNumber = Math.max(1, Number(page));
+    const pageLimit = Math.max(1, Number(limit));
+
+    const total = await Product.countDocuments(filter);
+
+    const products = await Product.find(filter)
+      .populate("supplierId")
+      .sort({ createdAt: -1 })
+      .skip((pageNumber - 1) * pageLimit)
+      .limit(pageLimit);
 
     res.status(200).json({
       success: true,
       count: products.length,
+      total,
+      pages: Math.ceil(total / pageLimit),
       products
     });
 
   } catch (error) {
     res.status(500).json({
+      success: false,
       message: error.message
     });
   }

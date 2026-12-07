@@ -38,6 +38,10 @@ const pageMeta = {
     subtitle:
       "Monitor, track, and update your inventory status with all contributors.",
   },
+  "/warehouses": {
+  title: "Warehouse Management",
+  subtitle: "Create, manage, and monitor your warehouse locations.",
+},
   "/product-history": {
     title: "Product Movement History",
     subtitle:
@@ -90,6 +94,7 @@ const navItems = [
       { path: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
       { path: "/products", icon: Package, label: "Product Management" },
       { path: "/stock", icon: Warehouse, label: "Stock Management" },
+      { path: "/warehouses", icon: Building2, label: "Warehouse Management" },
       {
         path: "/product-history",
         icon: History,

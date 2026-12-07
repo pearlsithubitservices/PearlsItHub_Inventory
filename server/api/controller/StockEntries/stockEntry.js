@@ -127,12 +127,29 @@ const createStockEntry = async (req, res) => {
           binLocation: storageLocation || "",
         });
       }
+       const transactionTypeMap = {
+  "Purchase Order": "Purchase",
+  "Stock In": "Purchase",
+  "Sale": "Sale",
+  "Stock Out": "Sale",
+  "Transfer": "Transfer",
+  "Adjustment": "Adjustment",
+  "Return": "Return",
+  "Damage": "Damage",
+  "Lost": "Lost",
+};
 
-      await StockHistory.create({
-        product: product._id,
-        warehouse: warehouse,
-        transactionType: sourceType === "Purchase Order" ? "purchase" : sourceType.toLowerCase(),
-        quantityChange: Number(item.quantity),
+const transactionType = transactionTypeMap[sourceType];
+
+if (!transactionType) {
+  throw new Error(`Invalid stock transaction type: ${sourceType}`);
+}
+
+await StockHistory.create({
+  product: product._id,
+  warehouse: warehouse,
+  transactionType: transactionType,
+  quantityChange: Number(item.quantity),
         previousStock: product.currentStock - Number(item.quantity),
         newStock: product.currentStock,
         unitPrice: Number(item.unitCost),

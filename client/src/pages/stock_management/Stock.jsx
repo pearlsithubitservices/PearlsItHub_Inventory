@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import {
   Search,
   ChevronDown,
@@ -109,10 +112,12 @@ const Dropdown = ({ value, onChange, options, placeholder }) => {
 export default function Stock() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [warehouses, setWarehouses] = useState([]);
+const [warehouseLoading, setWarehouseLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All Categories");
   const [statusFilter, setStatusFilter] = useState("All Status");
-  const [warehouseFilter, setWarehouseFilter] = useState("All Brands");
+ const [warehouseFilter, setWarehouseFilter] = useState("All Warehouses");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
@@ -122,7 +127,114 @@ export default function Stock() {
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   const getToken = () => localStorage.getItem("token");
+  const exportExcel = () => {
+  const exportData = filteredProducts.map((product, index) => {
+    const stock = product.currentStock ?? product.stock ?? 0;
+    const price = product.sellingPrice || product.price || 0;
 
+    return {
+      "S.No": index + 1,
+      "Product Name": product.name,
+      "SKU": product.sku || product.barcode || "-",
+      "Warehouse": product.warehouseLocation || "-",
+      "Quantity": stock,
+      "Available Stock": stock,
+      "Reserved Stock": 0,
+      "Reorder Level": product.reorderLevel || product.minStock || 10,
+      "Stock Status": getStockStatus(
+        stock,
+        product.reorderLevel || product.minStock || 10
+      ).label,
+      "Stock Value": stock * price,
+    };
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(exportData);
+  const workbook = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Stock Report");
+
+  XLSX.writeFile(workbook, "Pearls_Stock_Report.xlsx");
+};
+const exportPDF = () => {
+  const doc = new jsPDF("landscape");
+
+  const tableData = filteredProducts.map((product, index) => {
+    const stock = product.currentStock ?? product.stock ?? 0;
+    const reorder = product.reorderLevel || product.minStock || 10;
+    const price = product.sellingPrice || product.price || 0;
+
+    return [
+      index + 1,
+      product.name || "-",
+      product.sku || product.barcode || "-",
+      product.warehouseLocation || "-",
+      stock,
+      stock,
+      0,
+      reorder,
+      getStockStatus(stock, reorder).label,
+      (stock * price).toFixed(2),
+    ];
+  });
+
+  doc.setFontSize(18);
+  doc.text("Pearls IT Hub - Stock Report", 14, 15);
+
+  doc.setFontSize(10);
+  doc.text(`Generated: ${new Date().toLocaleDateString("en-IN")}`, 14, 22);
+
+  autoTable(doc, {
+    startY: 28,
+    head: [[
+      "S.No",
+      "Product",
+      "SKU",
+      "Warehouse",
+      "Qty",
+      "Available",
+      "Reserved",
+      "Reorder",
+      "Status",
+      "Value",
+    ]],
+    body: tableData,
+    styles: { fontSize: 8 },
+    headStyles: { fillColor: [30, 95, 165] },
+  });
+
+  doc.save("Pearls_Stock_Report.pdf");
+};
+  useEffect(() => {
+  const fetchWarehouses = async () => {
+    try {
+      setWarehouseLoading(true);
+
+      const token = getToken();
+
+      const res = await fetch(`${API_URL}/warehouses?status=Active`, {
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        setWarehouses(data.warehouses || []);
+      } else {
+        console.error("Failed to fetch warehouses:", data.message);
+      }
+    } catch (error) {
+      console.error("Warehouse API error:", error);
+    } finally {
+      setWarehouseLoading(false);
+    }
+  };
+
+  fetchWarehouses();
+}, []);
   const fetchProducts = useCallback(async () => {
     try {
       const params = new URLSearchParams();
@@ -201,15 +313,27 @@ export default function Stock() {
   };
 
   // Filter products based on selected tab
-  const filteredProducts = products.filter((product) => {
-    const stock = product.currentStock ?? product.stock ?? 0;
-    const reorderLevel = product.reorderLevel || product.minStock || 10;
+const filteredProducts = products.filter((product) => {
+  const stock = product.currentStock ?? product.stock ?? 0;
+  const reorderLevel = product.reorderLevel || product.minStock || 10;
 
-    if (selectedTab === "Stock List") return true;
-    if (selectedTab === "Low Stocks") return stock > 0 && stock <= reorderLevel;
-    if (selectedTab === "Out of Stock") return stock === 0;
-    return true;
-  });
+  const matchesWarehouse =
+    warehouseFilter === "All Warehouses" ||
+    product.warehouseLocation === warehouseFilter;
+
+  const matchesStatus =
+    statusFilter === "All Status" ||
+    (statusFilter === "In Stock" && stock > reorderLevel) ||
+    (statusFilter === "Low Stock" && stock > 0 && stock <= reorderLevel) ||
+    (statusFilter === "Out of Stock" && stock === 0);
+
+  if (!matchesWarehouse || !matchesStatus) return false;
+
+  if (selectedTab === "Low Stocks") return stock > 0 && stock <= reorderLevel;
+  if (selectedTab === "Out of Stock") return stock === 0;
+
+  return true;
+});
 
   if (loading) {
     return (
@@ -280,14 +404,20 @@ export default function Stock() {
             <Plus size={15} className="inline mr-1" />
             Add Stock
           </button>
-          <button className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 transition-colors flex items-center gap-2">
-            <FileText size={15} className="text-blue-600" />
-            Export Excel
-          </button>
-          <button className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 transition-colors flex items-center gap-2">
-            <FileText size={15} className="text-red-600" />
-            Export PDF
-          </button>
+        <button
+  onClick={exportExcel}
+  className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 transition-colors flex items-center gap-2"
+>
+  <FileText size={15} className="text-blue-600" />
+  Export Excel
+</button>
+         <button
+  onClick={exportPDF}
+  className="px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-[13px] font-semibold hover:bg-slate-50 transition-colors flex items-center gap-2"
+>
+  <FileText size={15} className="text-red-600" />
+  Export PDF
+</button>
         </div>
       </div>
 
@@ -405,12 +535,15 @@ export default function Stock() {
             <label className="block text-[11px] font-bold text-slate-600 mb-1.5">
               Warehouse
             </label>
-            <Dropdown
-              value={warehouseFilter}
-              onChange={setWarehouseFilter}
-              options={["All Brands", "Main Warehouse", "Regional Warehouse"]}
-              placeholder="All Brands"
-            />
+<Dropdown
+  value={warehouseFilter}
+  onChange={setWarehouseFilter}
+  options={[
+    "All Warehouses",
+    ...warehouses.map((warehouse) => warehouse.name),
+  ]}
+  placeholder={warehouseLoading ? "Loading warehouses..." : "All Warehouses"}
+/>
           </div>
         </div>
 
@@ -420,7 +553,7 @@ export default function Stock() {
               setSearchTerm("");
               setCategoryFilter("All Categories");
               setStatusFilter("All Status");
-              setWarehouseFilter("All Brands");
+             setWarehouseFilter("All Warehouses");
             }}
             className="px-5 py-2.5 rounded-lg bg-slate-100 text-slate-700 text-[13px] font-semibold hover:bg-slate-200 transition-colors"
           >

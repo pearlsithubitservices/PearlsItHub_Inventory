@@ -2,7 +2,9 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from './context/AuthContext';
 import Products from './pages/product_management/Products';
+
 import Stock from './pages/stock_management/Stock';
+import WarehouseManagement from './pages/warehouse_management/WarehouseManagement';
 import PurchaseOrders from './pages/purchase_management/PurchaseOrders';
 import AddOrder from './pages/purchase_management/AddOrder';
 import Vendors from './pages/vendor_management/Vendors';
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="products" element={<Products />} />
           <Route path="stock" element={<Stock />} />
+          <Route path="warehouses" element={<WarehouseManagement />} />
           <Route path="product-history" element={<ProductHistory />} />
           <Route path="product-history/:id" element={<ProductHistory />} />
           <Route path="stock-in/new" element={<StockInForm />} />

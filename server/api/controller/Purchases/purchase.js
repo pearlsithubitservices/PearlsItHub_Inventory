@@ -58,8 +58,12 @@ const getPurchase = async (req, res) => {
 
 const createPurchase = async (req, res) => {
   try {
-    const purchaseData = { ...req.body, createdBy: req.user._id };
-
+   
+const purchaseData = {
+  ...req.body,
+  status: "Pending",
+  createdBy: req.user._id,
+};
     if (!purchaseData.purchaseOrderNumber) {
       const count = await Purchase.countDocuments();
       purchaseData.purchaseOrderNumber = `PO-${Date.now()}-${count + 1}`;
@@ -68,6 +72,8 @@ const createPurchase = async (req, res) => {
     const purchase = await Purchase.create(purchaseData);
     res.status(201).json({ success: true, purchase });
   } catch (error) {
+
+    
     res.status(400).json({ message: error.message });
   }
 };
@@ -97,7 +103,7 @@ const receivePurchase = async (req, res) => {
       return res.status(404).json({ message: 'Purchase not found' });
     }
 
-    if (purchase.status === 'cancelled') {
+   if (purchase.status === 'Cancelled') {
       return res.status(400).json({ message: 'Cannot receive cancelled purchase' });
     }
 
@@ -147,7 +153,7 @@ const receivePurchase = async (req, res) => {
         await StockHistory.create([{
           product: receivedItem.productId,
           warehouse: purchase.warehouse,
-          transactionType: 'purchase',
+          transactionType: 'Purchase',
           quantityChange: receivedQty,
           previousStock,
           newStock: previousStock + receivedQty,
@@ -168,10 +174,10 @@ const receivePurchase = async (req, res) => {
       );
 
       if (allReceived) {
-        purchase.status = 'received';
+        purchase.status = 'Received';
         purchase.actualDeliveryDate = new Date();
       } else if (partiallyReceived) {
-        purchase.status = 'partially_received';
+        purchase.status = 'Partially_Received';
       }
 
       await purchase.save({ session });
@@ -196,7 +202,10 @@ const deletePurchase = async (req, res) => {
       return res.status(404).json({ message: 'Purchase not found' });
     }
 
-    if (purchase.status === 'received' || purchase.status === 'partially_received') {
+   if (
+  purchase.status === 'Received' ||
+  purchase.status === 'Partially_Received'
+) { 
       return res.status(400).json({
         message: 'Cannot delete purchase with received stock'
       });

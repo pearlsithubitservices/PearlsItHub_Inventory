@@ -105,7 +105,7 @@ const shipTransfer = async (req, res) => {
         await StockHistory.create([{
           product: item.product,
           warehouse: transfer.fromWarehouse,
-          transactionType: 'transfer',
+          transactionType: 'Transfer',
           quantityChange: -item.quantity,
           previousStock,
           newStock: warehouseStock.quantity,
@@ -184,7 +184,7 @@ const receiveTransfer = async (req, res) => {
         await StockHistory.create([{
           product: receivedItem.productId,
           warehouse: transfer.toWarehouse,
-          transactionType: 'transfer',
+          transactionType: 'Transfer',
           quantityChange: receivedQty,
           previousStock,
           newStock: previousStock + receivedQty,

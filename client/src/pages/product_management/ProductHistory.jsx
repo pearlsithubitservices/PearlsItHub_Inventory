@@ -8,7 +8,7 @@ import {
   ChevronLeft, ChevronRight, Plus, ArrowRight
 } from 'lucide-react';
 import ProductMovementDetail from '../../components/product_management/ProductMovementDetail';
-
+import { API_URL } from "../../api/config";
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
 const ITEMS_PER_PAGE = 10;
@@ -102,21 +102,7 @@ const movementTypeBadge = (type) => {
   return styles[type] || 'bg-slate-100 text-slate-600 border border-slate-200';
 };
 
-const movementData = [
-  { id: 1, date: '06-28-2026 09:15 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Stock In', referenceId: 'TRF-90340', quantity: 100, balanceStock: 88, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Main Warehouse', location: 'Rack A, Shelf 2', bin: 'BIN-A2-79', previousStock: 0, newStock: 100, returns: 'Purchase from supplier', documentType: 'Purchase Order', supplierName: 'Tech Supplies Inc.', grnNo: 'GRN-2026-101', invoiceNo: 'INV-2026-155', documentDate: '31-07-2026', totalAmount: 600000, unitCost: 60000, discount: 0, tax: 108000, netAmount: 708000 },
-  { id: 2, date: '06-28-2026 11:30 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Stock Out', referenceId: 'TRF-90346', quantity: -40, balanceStock: 48, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack B, Shelf 1', bin: 'BIN-B1-45', previousStock: 88, newStock: 48, returns: 'Customer Dispatch', documentType: 'Sales Order', supplierName: '-', grnNo: '-', invoiceNo: 'INV-2026-160', documentDate: '28-06-2026', totalAmount: 240000, unitCost: 60000, discount: 0, tax: 43200, netAmount: 283200 },
-  { id: 3, date: '07-01-2026 02:45 PM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Transfer', referenceId: 'TRF-90347', quantity: 60, balanceStock: 108, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Mumbai-WH', location: 'Rack C, Shelf 3', bin: 'BIN-C3-12', previousStock: 48, newStock: 108, returns: 'Internal Transfer', documentType: 'Transfer Order', supplierName: '-', grnNo: 'GRN-2026-110', invoiceNo: '-', documentDate: '01-07-2026', totalAmount: 360000, unitCost: 60000, discount: 0, tax: 64800, netAmount: 424800 },
-  { id: 4, date: '07-03-2026 10:00 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Adjustment', referenceId: 'TRF-90348', quantity: 50, balanceStock: 158, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack A, Shelf 4', bin: 'BIN-A4-22', previousStock: 108, newStock: 158, returns: 'Audit Correction', documentType: 'Adjustment Note', supplierName: '-', grnNo: '-', invoiceNo: '-', documentDate: '03-07-2026', totalAmount: 300000, unitCost: 60000, discount: 0, tax: 54000, netAmount: 354000 },
-  { id: 5, date: '07-05-2026 03:20 PM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Return In', referenceId: 'TRF-90349', quantity: 40, balanceStock: 198, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack B, Shelf 2', bin: 'BIN-B2-33', previousStock: 158, newStock: 198, returns: 'Customer Return', documentType: 'Return Order', supplierName: '-', grnNo: 'GRN-2026-115', invoiceNo: 'INV-2026-165', documentDate: '05-07-2026', totalAmount: 240000, unitCost: 60000, discount: 0, tax: 43200, netAmount: 283200 },
-  { id: 6, date: '07-06-2026 09:45 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Stock In', referenceId: 'TRF-90350', quantity: 50, balanceStock: 248, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Main Warehouse', location: 'Rack A, Shelf 1', bin: 'BIN-A1-05', previousStock: 198, newStock: 248, returns: 'Purchase from supplier', documentType: 'Purchase Order', supplierName: 'Global Traders', grnNo: 'GRN-2026-120', invoiceNo: 'INV-2026-170', documentDate: '06-07-2026', totalAmount: 300000, unitCost: 60000, discount: 0, tax: 54000, netAmount: 354000 },
-  { id: 7, date: '07-08-2026 01:15 PM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Stock Out', referenceId: 'TRF-90351', quantity: -25, balanceStock: 223, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Pune-WH', location: 'Rack D, Shelf 1', bin: 'BIN-D1-08', previousStock: 248, newStock: 223, returns: 'Customer Dispatch', documentType: 'Sales Order', supplierName: '-', grnNo: '-', invoiceNo: 'INV-2026-175', documentDate: '08-07-2026', totalAmount: 150000, unitCost: 60000, discount: 0, tax: 27000, netAmount: 177000 },
-  { id: 8, date: '07-09-2026 11:00 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Stock In', referenceId: 'TRF-90352', quantity: 20, balanceStock: 243, user: 'Admin User', status: 'Pending', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack A, Shelf 3', bin: 'BIN-A3-15', previousStock: 223, newStock: 243, returns: 'Purchase from supplier', documentType: 'Purchase Order', supplierName: 'Regional Suppliers', grnNo: 'GRN-2026-125', invoiceNo: 'INV-2026-180', documentDate: '09-07-2026', totalAmount: 120000, unitCost: 60000, discount: 0, tax: 21600, netAmount: 141600 },
-  { id: 9, date: '07-10-2026 10:30 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Return In', referenceId: 'RET-50001', quantity: 15, balanceStock: 258, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack B, Shelf 2', bin: 'BIN-B2-33', previousStock: 243, newStock: 258, returns: 'Customer Return - Defective', documentType: 'Return Order', customerName: 'ABC pvt ltd', invoiceNo: 'INV-2026-165', documentDate: '10-07-2026', totalAmount: 90000, unitCost: 6000, discount: 0, tax: 16200, netAmount: 106200, returnReason: 'Defective Product', returnStatus: 'Approved' },
-  { id: 10, date: '07-11-2026 02:15 PM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Supplier Return', referenceId: 'SRET-60001', quantity: -10, balanceStock: 248, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Main Warehouse', location: 'Rack A, Shelf 1', bin: 'BIN-A1-05', previousStock: 258, newStock: 248, returns: 'Return to supplier - Damaged', documentType: 'Supplier Return', supplierName: 'Tech Supplies Inc.', invoiceNo: 'INV-2026-155', documentDate: '11-07-2026', totalAmount: 60000, unitCost: 6000, discount: 0, tax: 10800, netAmount: 70800, returnReason: 'Damaged Goods', returnStatus: 'Completed' },
-  { id: 11, date: '07-12-2026 09:00 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Adjustment', referenceId: 'ADJ-70001', quantity: 5, balanceStock: 253, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Chennai-WH', location: 'Rack A, Shelf 4', bin: 'BIN-A4-22', previousStock: 248, newStock: 253, returns: 'Manual count correction', documentType: 'Adjustment Note', adjustmentType: 'Manual', supplierName: '-', grnNo: '-', invoiceNo: '-', documentDate: '12-07-2026', totalAmount: 30000, unitCost: 6000, discount: 0, tax: 5400, netAmount: 35400 },
-  { id: 12, date: '07-13-2026 03:45 PM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Physical Audit', referenceId: 'AUD-80001', quantity: -3, balanceStock: 250, user: 'Admin User', status: 'Completed', category: 'Electronics', unit: 'Nos', warehouse: 'Mumbai-WH', location: 'Rack C, Shelf 3', bin: 'BIN-C3-12', previousStock: 253, newStock: 250, returns: 'Physical count mismatch', documentType: 'Audit Report', adjustmentType: 'Physical', supplierName: '-', grnNo: '-', invoiceNo: '-', documentDate: '13-07-2026', totalAmount: 18000, unitCost: 6000, discount: 0, tax: 3240, netAmount: 21240 },
-  { id: 13, date: '07-14-2026 11:20 AM', productName: 'Seth Lakha 16 kg', sku: 'DL - 00 168', movementType: 'Return In', referenceId: 'RET-50002', quantity: 8, balanceStock: 258, user: 'Admin User', status: 'Pending', category: 'Electronics', unit: 'Nos', warehouse: 'Pune-WH', location: 'Rack D, Shelf 1', bin: 'BIN-D1-08', previousStock: 250, newStock: 258, returns: 'Customer Return - Wrong item', documentType: 'Return Order', customerName: 'XYZ Enterprises', invoiceNo: 'INV-2026-180', documentDate: '14-07-2026', totalAmount: 48000, unitCost: 6000, discount: 0, tax: 8640, netAmount: 56640, returnReason: 'Wrong Item Delivered', returnStatus: 'Pending' },
-];
+
 
 const tabs = [
   { id: 'all', label: 'All Movements' },
@@ -171,6 +157,8 @@ export default function ProductHistory() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
+  const [movementData, setMovementData] = useState([]);
+const [apiError, setApiError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -193,10 +181,90 @@ export default function ProductHistory() {
   const activeTab = tabMap[tabParam] || 'all';
   const [activeSubTab, setActiveSubTab] = useState('all');
 
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 300);
-    return () => clearTimeout(t);
-  }, []);
+useEffect(() => {
+  const fetchMovementHistory = async () => {
+    try {
+      setLoading(true);
+      setApiError("");
+
+      const token = localStorage.getItem("token");
+      let allHistory = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response = await fetch(
+          `${API_URL}/stock-history?page=${page}&limit=100`,
+          {
+            headers: {
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to fetch movement history");
+        }
+
+        allHistory = [...allHistory, ...(data.history || [])];
+        totalPages = data.pages || 1;
+        page++;
+      } while (page <= totalPages);
+
+      const formattedHistory = allHistory.map((item) => {
+        const transactionLabels = {
+          Purchase: "Stock In",
+          Sale: "Stock Out",
+          Transfer: "Transfer",
+          Adjustment: "Adjustment",
+          Return: "Return In",
+          Damage: "Damage",
+          Lost: "Lost",
+        };
+
+        return {
+          id: item._id,
+          createdAt: item.createdAt,
+          date: new Date(item.createdAt).toLocaleString("en-IN"),
+          productName: item.product?.name || "Unknown Product",
+          sku: item.product?.sku || "-",
+          movementType:
+            transactionLabels[item.transactionType] || item.transactionType,
+          referenceId: item.reference || "-",
+          quantity: item.quantityChange,
+          balanceStock: item.newStock,
+          user: item.performedBy?.name || "System",
+          warehouse: item.warehouse?.name || "-",
+          location: item.warehouse?.location || "-",
+          previousStock: item.previousStock,
+          newStock: item.newStock,
+          unitCost: item.unitPrice || 0,
+          totalAmount: item.totalValue || 0,
+          tax: 0,
+          status: "Completed",
+          returns: item.notes || "-",
+          notes: item.notes || "",
+          documentType: item.referenceModel || "-",
+          category: item.product?.category || "-",
+          unit: item.product?.unit || "-",
+          batchNumber: item.batchNumber || "-",
+          expiryDate: item.expiryDate || null,
+        };
+      });
+
+      setMovementData(formattedHistory);
+    } catch (error) {
+      console.error("Movement history error:", error);
+      setApiError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchMovementHistory();
+}, []);
 
   if (loading) return (
     <div className="flex items-center justify-center h-full py-32">
@@ -212,8 +280,15 @@ export default function ProductHistory() {
   })();
 
   const filtered = filteredByType.filter(m => {
-    if (dateFrom && m.date < dateFrom) return false;
-    if (dateTo && m.date > dateTo) return false;
+    const movementDate = new Date(m.createdAt);
+
+if (dateFrom && movementDate < new Date(`${dateFrom}T00:00:00`)) {
+  return false;
+}
+
+if (dateTo && movementDate > new Date(`${dateTo}T23:59:59.999`)) {
+  return false;
+}
     if (product && !m.productName.toLowerCase().includes(product.toLowerCase())) return false;
     if (sku && !m.sku.toLowerCase().includes(sku.toLowerCase())) return false;
     if (referenceNumber && !m.referenceId.toLowerCase().includes(referenceNumber.toLowerCase())) return false;
@@ -293,6 +368,11 @@ export default function ProductHistory() {
       {/* Header */}
       <motion.div variants={itemVariants} className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-[20px] font-bold text-slate-900">Movement History</h1>
+        {apiError && (
+  <p className="text-sm text-red-600 mt-2">
+    Failed to load movement history: {apiError}
+  </p>
+)}
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
