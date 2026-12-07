@@ -1,6 +1,8 @@
+
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from './context/AuthContext';
+
 import Products from './pages/product_management/Products';
 import Stock from './pages/stock_management/Stock';
 import PurchaseOrders from './pages/purchase_management/PurchaseOrders';
@@ -10,6 +12,11 @@ import Suppliers from './pages/vendor_management/Suppliers';
 import Customers from './pages/customer_management/Customers';
 import Orders from './pages/order_management/Orders';
 import ProductHistory from './pages/product_management/ProductHistory';
+import InventoryMaintenance from "./pages/inventory_management/InventoryMaintenance.jsx";
+import CycleCount from "./pages/inventory_management/CycleCount.jsx";
+import StockCount from "./pages/inventory_management/StockCount.jsx";
+
+
 import StockInForm from './pages/product_management/StockInForm';
 import StockOutForm from './pages/product_management/StockOutForm';
 import StockTransferForm from './pages/product_management/StockTransferForm';
@@ -18,6 +25,7 @@ import SupplierReturnForm from './pages/product_management/SupplierReturnForm';
 import ManualAdjustmentForm from './pages/product_management/ManualAdjustmentForm';
 import PhysicalAuditForm from './pages/product_management/PhysicalAuditForm';
 import Warranty from './pages/product_management/Warranty';
+
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Dashboard from './pages/Dashboard';
@@ -38,19 +46,37 @@ const Placeholder = ({ title, description, icon: Icon }) => (
     >
       <Icon size={52} className="text-[#1e5fa5]" />
     </motion.div>
-    <h2 className="text-3xl font-extrabold text-slate-800 mb-3 tracking-tight">{title}</h2>
-    <p className="text-slate-500 text-lg max-w-md text-center font-medium">{description}</p>
+
+    <h2 className="text-3xl font-extrabold text-slate-800 mb-3 tracking-tight">
+      {title}
+    </h2>
+
+    <p className="text-slate-500 text-lg max-w-md text-center font-medium">
+      {description}
+    </p>
+
     <div className="mt-8 flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200">
       <span className="text-2xl">🚧</span>
-      <p className="text-sm font-semibold text-amber-700">Coming Soon — Design will be updated later</p>
+      <p className="text-sm font-semibold text-amber-700">
+        Coming Soon — Design will be updated later
+      </p>
     </div>
   </motion.div>
 );
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-12 w-12 border-4 border-[#1e5fa5] border-t-transparent" /></div>;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#1e5fa5] border-t-transparent" />
+      </div>
+    );
+  }
+
   if (!user) return <Navigate to="/login" replace />;
+
   return children;
 };
 
@@ -60,30 +86,104 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Navigate to="/dashboard" replace />} />
+
           <Route path="dashboard" element={<Dashboard />} />
+
           <Route path="products" element={<Products />} />
           <Route path="stock" element={<Stock />} />
+
           <Route path="product-history" element={<ProductHistory />} />
           <Route path="product-history/:id" element={<ProductHistory />} />
+
           <Route path="stock-in/new" element={<StockInForm />} />
           <Route path="stock-out/new" element={<StockOutForm />} />
           <Route path="stock-transfer/new" element={<StockTransferForm />} />
+
           <Route path="customer-return/new" element={<CustomerReturnForm />} />
           <Route path="supplier-return/new" element={<SupplierReturnForm />} />
           <Route path="manual-adjustment/new" element={<ManualAdjustmentForm />} />
           <Route path="physical-audit/new" element={<PhysicalAuditForm />} />
+
           <Route path="purchase-orders" element={<PurchaseOrders />} />
           <Route path="add-order" element={<AddOrder />} />
+
           <Route path="vendors" element={<Vendors />} />
-          <Route path="inventory-maintenance" element={<Placeholder title="Inventory Maintenance" description="Stock counts, cycle counts, and inventory adjustments." icon={FileQuestion} />} />
+
+          {/* Inventory Maintenance main page */}
+          <Route
+            path="inventory-maintenance"
+            element={<InventoryMaintenance />}
+          />
+
+          {/* NEW: Standalone Cycle Count page */}
+          <Route
+            path="inventory-maintenance/cycle-count"
+            element={<CycleCount />}
+          />
+
+          {/* NEW: Standalone Stock Count page */}
+          <Route
+            path="inventory-maintenance/stock-count"
+            element={<StockCount />}
+          />
+
           <Route path="warranty" element={<Warranty />} />
-          <Route path="audit" element={<Placeholder title="Inventory Audit" description="Comprehensive audit trails and reconciliation reports." icon={FileQuestion} />} />
-          <Route path="reports" element={<Placeholder title="Reports & Analytics" description="Advanced reporting, business intelligence, and custom dashboards." icon={FileQuestion} />} />
-          <Route path="notifications" element={<Placeholder title="Notifications & Alerts" description="Low stock alerts, expirations, and system notifications." icon={FileQuestion} />} />
-          <Route path="users" element={<Placeholder title="User & Role Management" description="Manage users, roles, permissions, and access control." icon={FileQuestion} />} />
+
+          <Route
+            path="audit"
+            element={
+              <Placeholder
+                title="Inventory Audit"
+                description="Comprehensive audit trails and reconciliation reports."
+                icon={FileQuestion}
+              />
+            }
+          />
+
+          <Route
+            path="reports"
+            element={
+              <Placeholder
+                title="Reports & Analytics"
+                description="Advanced reporting, business intelligence, and custom dashboards."
+                icon={FileQuestion}
+              />
+            }
+          />
+
+          <Route
+            path="notifications"
+            element={
+              <Placeholder
+                title="Notifications & Alerts"
+                description="Low stock alerts, expirations, and system notifications."
+                icon={FileQuestion}
+              />
+            }
+          />
+
+          <Route
+            path="users"
+            element={
+              <Placeholder
+                title="User & Role Management"
+                description="Manage users, roles, permissions, and access control."
+                icon={FileQuestion}
+              />
+            }
+          />
         </Route>
+
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </AnimatePresence>
