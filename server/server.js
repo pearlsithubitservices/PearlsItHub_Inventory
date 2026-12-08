@@ -32,6 +32,10 @@ app.use(
   require("./api/routes/StockTransfers/stockTransfer"),
 );
 app.use("/api/stock-entries", require("./api/routes/StockEntries/stockEntry"));
+app.use(
+  "/api/inventory-maintenance",
+  require("./api/routes/InventoryMaintenance/inventoryMaintenance"),
+);
 app.use("/api/analytics", require("./api/routes/Analytics/analytics"));
 
 app.get("/", (req, res) => {

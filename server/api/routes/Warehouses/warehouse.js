@@ -1,10 +1,11 @@
 const express = require("express");
 const router = express.Router();
 const { protect } = require("../../middleware/auth");
-const { getWarehouses, getWarehouse, getWarehouseStock, createWarehouse, updateWarehouse, deleteWarehouse } = require("../../controller/Warehouses/warehouse");
+const { getWarehouses, getWarehouse, getWarehouseStock, setWarehouseProductStock, createWarehouse, updateWarehouse, deleteWarehouse } = require("../../controller/Warehouses/warehouse");
 
 router.use(protect);
 router.get("/", getWarehouses);
+router.put("/:id/stock/:productId", setWarehouseProductStock);
 router.get("/:id/stock", getWarehouseStock);
 router.get("/:id", getWarehouse);
 router.post("/", createWarehouse);

@@ -11,9 +11,14 @@ const getDashboard = async (req, res) => {
     const totalOrders = await Order.countDocuments();
 
     const lowStockProducts = await Product.countDocuments({
-      $expr: { $lte: ['$stock', '$minStock'] }
+      $expr: {
+        $and: [
+          { $gt: ['$currentStock', 0] },
+          { $lte: ['$currentStock', '$reorderLevel'] }
+        ]
+      }
     });
-    const outOfStock = await Product.countDocuments({ stock: 0 });
+    const outOfStock = await Product.countDocuments({ currentStock: { $lte: 0 } });
 
     const ordersResult = await Order.aggregate([
       {

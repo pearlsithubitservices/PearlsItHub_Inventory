@@ -1,5 +1,6 @@
 
 const Product = require('../../models/Product');
+const WarehouseStock = require('../../models/WarehouseStock');
 // CREATE PRODUCT
 exports.createProduct = async (req, res) => {
   try {
@@ -59,14 +60,60 @@ exports.createProduct = async (req, res) => {
 // GET ALL PRODUCTS
 exports.getProducts = async (req, res) => {
   try {
-    const products = await Product.find()
+    const {
+      search,
+      category,
+      status,
+      brand,
+      stockStatus,
+      page = 1,
+      limit = 10
+    } = req.query;
+    const query = {};
+
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.$or = [
+        { name: { $regex: escapedSearch, $options: 'i' } },
+        { productId: { $regex: escapedSearch, $options: 'i' } },
+        { sku: { $regex: escapedSearch, $options: 'i' } },
+        { barcode: { $regex: escapedSearch, $options: 'i' } }
+      ];
+    }
+
+    if (category) query.category = category;
+    if (status) query.status = status;
+    if (brand) query.brand = brand;
+
+    if (stockStatus === 'In Stock') {
+      query.currentStock = { $gt: 0 };
+    } else if (stockStatus === 'Out of Stock') {
+      query.currentStock = { $lte: 0 };
+    } else if (stockStatus === 'Low Stock') {
+      query.$expr = {
+        $and: [
+          { $gt: ['$currentStock', 0] },
+          { $lte: ['$currentStock', '$reorderLevel'] }
+        ]
+      };
+    }
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+    const total = await Product.countDocuments(query);
+    const products = await Product.find(query)
       .populate('supplierId')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip((pageNum - 1) * limitNum)
+      .limit(limitNum);
 
     res.status(200).json({
       success: true,
       count: products.length,
-      products
+      total,
+      page: pageNum,
+      pages: Math.max(1, Math.ceil(total / limitNum)),
+      products,
     });
 
   } catch (error) {
@@ -95,6 +142,34 @@ exports.getProductById = async (req, res) => {
 
   } catch (error) {
     res.status(500).json({
+      message: error.message
+    });
+  }
+};
+
+exports.getProductStock = async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id)
+      .populate('supplierId');
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not found'
+      });
+    }
+
+    const warehouseStock = await WarehouseStock.find({ product: product._id })
+      .populate('warehouse', 'name location');
+
+    res.status(200).json({
+      success: true,
+      product,
+      warehouseStock
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
       message: error.message
     });
   }

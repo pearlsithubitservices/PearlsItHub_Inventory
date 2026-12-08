@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, Save } from "lucide-react";
 import { SingleImageUpload, GalleryImageUpload } from "../common/ImageUploader";
-import { API_URL } from "../../api/config";
+import { productAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
@@ -179,24 +179,7 @@ export default function EditProductView({ product, onBack }) {
         minStock: form.reorderLevel ? Number(form.reorderLevel) : 5,
       };
 
-      const token = localStorage.getItem("token");
-      const res = await fetch(
-        `${API_URL}/products/${product._id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify(payload),
-        },
-      );
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Failed to update product");
-      }
+      await productAPI.update(product._id, payload);
 
       setSuccess(true);
       setTimeout(() => {

@@ -42,7 +42,8 @@ const createOrder = async (req, res) => {
       if (!product) {
         return res.status(404).json({ message: `Product not found: ${item.product}` });
       }
-      if (product.stock < item.quantity) {
+      const availableStock = Math.max(product.currentStock || 0, product.stock || 0);
+      if (availableStock < item.quantity) {
         return res.status(400).json({ message: `Insufficient stock for ${product.name}` });
       }
       const itemTotal = product.price * item.quantity;
@@ -54,7 +55,8 @@ const createOrder = async (req, res) => {
         price: product.price,
         total: itemTotal
       });
-      product.stock -= item.quantity;
+      product.currentStock = availableStock - item.quantity;
+      product.stock = product.currentStock;
       await product.save();
     }
 
@@ -72,9 +74,14 @@ const createOrder = async (req, res) => {
       tax: taxAmount,
       discount: discountAmount,
       total,
-      paymentMethod,
+      paymentMethod: {
+        cash: "Cash",
+        card: "Card",
+        bank_transfer: "Bank_Transfer",
+        credit: "Credit"
+      }[String(paymentMethod).toLowerCase()] || paymentMethod,
       notes,
-      status: 'confirmed'
+      status: 'Confirmed'
     });
 
     const customerDoc = await Customer.findById(customer);
@@ -98,19 +105,37 @@ const updateOrderStatus = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    if (order.status === 'cancelled' && status !== 'cancelled') {
+    const normalizedStatus = String(status).toLowerCase();
+    const currentStatus = String(order.status).toLowerCase();
+    if (currentStatus === 'cancelled' && normalizedStatus !== 'cancelled') {
       return res.status(400).json({ message: 'Cannot update cancelled order' });
     }
-    if (status === 'cancelled' && order.status !== 'cancelled') {
+    if (normalizedStatus === 'cancelled' && currentStatus !== 'cancelled') {
       for (const item of order.items) {
         const product = await Product.findById(item.product);
         if (product) {
-          product.stock += item.quantity;
+          const currentStock = Math.max(product.currentStock || 0, product.stock || 0);
+          product.currentStock = currentStock + item.quantity;
+          product.stock = product.currentStock;
           await product.save();
         }
       }
     }
-    order = await Order.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    const normalizedStatusValue = {
+      pending: "Pending",
+      confirmed: "Confirmed",
+      shipped: "Shipped",
+      delivered: "Delivered",
+      cancelled: "Cancelled"
+    }[normalizedStatus];
+    if (!normalizedStatusValue) {
+      return res.status(400).json({ message: "Invalid order status" });
+    }
+    order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status: normalizedStatusValue },
+      { new: true }
+    );
     res.json({ success: true, order });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -123,11 +148,13 @@ const deleteOrder = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    if (order.status !== 'cancelled') {
+    if (String(order.status).toLowerCase() !== 'cancelled') {
       for (const item of order.items) {
         const product = await Product.findById(item.product);
         if (product) {
-          product.stock += item.quantity;
+          const currentStock = Math.max(product.currentStock || 0, product.stock || 0);
+          product.currentStock = currentStock + item.quantity;
+          product.stock = product.currentStock;
           await product.save();
         }
       }

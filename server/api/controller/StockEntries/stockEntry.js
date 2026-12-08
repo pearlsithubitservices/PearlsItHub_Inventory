@@ -106,7 +106,7 @@ const createStockEntry = async (req, res) => {
       });
 
       await Product.findByIdAndUpdate(product._id, {
-        $inc: { currentStock: Number(item.quantity) },
+        $inc: { currentStock: Number(item.quantity), stock: Number(item.quantity) },
       });
 
       let warehouseStock = await WarehouseStock.findOne({
@@ -131,7 +131,12 @@ const createStockEntry = async (req, res) => {
       await StockHistory.create({
         product: product._id,
         warehouse: warehouse,
-        transactionType: sourceType === "Purchase Order" ? "purchase" : sourceType.toLowerCase(),
+        transactionType: {
+          "Purchase Order": "Purchase",
+          Return: "Return",
+          Transfer: "Transfer",
+          Adjustment: "Adjustment"
+        }[sourceType],
         quantityChange: Number(item.quantity),
         previousStock: product.currentStock - Number(item.quantity),
         newStock: product.currentStock,

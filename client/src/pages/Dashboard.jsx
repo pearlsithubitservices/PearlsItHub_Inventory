@@ -74,7 +74,7 @@ export default function Dashboard() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const data = await dashboardAPI.getStats();
+      const { data } = await dashboardAPI.getStats();
       if (data.success) {
         setStats(data.stats);
       }
@@ -136,7 +136,7 @@ export default function Dashboard() {
       {/* Stat Cards Row 1 */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard icon={Package} label="Total Products" value={stats?.totalProducts || 0} change="8.4%" delay={0.00} border="border-blue-500" />
-        <StatCard icon={PackageCheck} label="Available Products" value={stats?.totalCustomers || 0} change="8.4%" delay={0.05} border="border-blue-500" />
+        <StatCard icon={PackageCheck} label="Total Customers" value={stats?.totalCustomers || 0} delay={0.05} border="border-blue-500" />
         <StatCard icon={AlertTriangle} label="Low Stock Items" value={stats?.lowStockProducts || 0} change="8.4%" delay={0.10} border="border-blue-500" />
         <StatCard icon={XCircle} label="Out of Stock Items" value={stats?.outOfStock || 0} change="8.4%" delay={0.15} border="border-blue-500" />
       </motion.div>
@@ -144,9 +144,9 @@ export default function Dashboard() {
       {/* Stat Cards Row 2 */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard icon={Boxes} label="Total Suppliers" value={stats?.totalSuppliers || 0} change="8.4%" delay={0.20} border="border-blue-500" />
-        <StatCard icon={Clock} label="Pending PO" value={stats?.totalOrders || 0} change="8.4%" delay={0.25} border="border-blue-500" />
-        <StatCard icon={Truck} label="Total Orders" value={stats?.totalOrders || 0} change="8.4%" delay={0.30} border="border-blue-500" />
-        <StatCard icon={Wallet} label="Inventory Value" value={`₹${(stats?.revenue || 0).toLocaleString()}`} change="8.4%" delay={0.35} border="border-blue-500" />
+        <StatCard icon={Clock} label="Average Order Value" value={`₹${(stats?.avgOrderValue || 0).toLocaleString()}`} delay={0.25} border="border-blue-500" />
+        <StatCard icon={Truck} label="Total Orders" value={stats?.totalOrders || 0} delay={0.30} border="border-blue-500" />
+        <StatCard icon={Wallet} label="Revenue" value={`₹${(stats?.revenue || 0).toLocaleString()}`} delay={0.35} border="border-blue-500" />
       </motion.div>
 
       {/* Charts Section */}

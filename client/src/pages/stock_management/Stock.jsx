@@ -27,7 +27,7 @@ import EditStock from "../../components/stock_management/EditStock";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
-import { API_URL } from "../../api/config";
+import { productAPI } from "../../api";
 const ITEMS_PER_PAGE = 10;
 
 const StatCard = ({
@@ -121,8 +121,6 @@ export default function Stock() {
   const [view, setView] = useState("list");
   const [selectedProduct, setSelectedProduct] = useState(null);
 
-  const getToken = () => localStorage.getItem("token");
-
   const fetchProducts = useCallback(async () => {
     try {
       const params = new URLSearchParams();
@@ -132,14 +130,7 @@ export default function Stock() {
       if (categoryFilter !== "All Categories")
         params.append("category", categoryFilter);
 
-      const token = getToken();
-      const res = await fetch(`${API_URL}/products?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await productAPI.getAll(params);
       if (data.success) {
         setProducts(data.products || []);
         setTotalPages(data.pages || 1);

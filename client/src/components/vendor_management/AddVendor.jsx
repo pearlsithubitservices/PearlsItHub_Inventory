@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Save, Plus, Trash } from "lucide-react";
 
-import { API_URL } from "../../api/config";
+import { supplierAPI } from "../../api";
 
 export default function AddVendor({ onBack, onSave }) {
   const [loading, setLoading] = useState(false);
@@ -60,7 +60,6 @@ export default function AddVendor({ onBack, onSave }) {
     setLoading(true);
 
     try {
-      const token = localStorage.getItem("token");
       const vendorData = {
         name: form.name,
         company: form.name,
@@ -83,16 +82,7 @@ export default function AddVendor({ onBack, onSave }) {
         status: form.status,
       };
 
-      const res = await fetch(`${API_URL}/suppliers`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(vendorData),
-      });
-
-      const data = await res.json();
+      const { data } = await supplierAPI.create(vendorData);
 
       if (data.success) {
         if (onSave) onSave(data.supplier);

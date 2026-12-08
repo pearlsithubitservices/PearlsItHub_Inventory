@@ -22,21 +22,18 @@ export default function Suppliers() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', company: '', email: '', phone: '', address: '', city: '', country: '', contactPerson: '', notes: '', status: 'Active' });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     try {
+      setError('');
       const res = await supplierAPI.getAll();
       setSuppliers(res.data.suppliers || []);
     } catch (err) {
-      setSuppliers([
-        { _id: '1', name: 'Tech Supply Co.', company: 'Tech Supply International', email: 'sales@techsupply.com', phone: '+1 800 123 4567', address: '100 Industrial Blvd', city: 'Seattle', country: 'USA', contactPerson: 'John Anderson', notes: 'Reliable tech components supplier. Ships within 2 days.', status: 'Active', createdAt: new Date('2025-11-01') },
-        { _id: '2', name: 'Gadgets World', company: 'Gadgets World Ltd.', email: 'info@gadgetsworld.com', phone: '+1 800 234 5678', address: '200 Commerce Way', city: 'San Jose', country: 'USA', contactPerson: 'Sarah Chen', notes: 'Specializes in wearables and smart devices.', status: 'Active', createdAt: new Date('2025-12-15') },
-        { _id: '3', name: 'Audio Masters', company: 'Audio Masters Pro', email: 'contact@audiomasters.com', phone: '+1 800 345 6789', address: '300 Sound St', city: 'Nashville', country: 'USA', contactPerson: 'Mike Johnson', notes: 'Premium audio equipment. Quality is excellent.', status: 'Active', createdAt: new Date('2026-01-10') },
-        { _id: '4', name: 'Office Pro Supplies', company: 'Office Pro Inc.', email: 'orders@officepro.com', phone: '+1 800 456 7890', address: '400 Business Ave', city: 'Atlanta', country: 'USA', contactPerson: 'Lisa Martinez', notes: 'Office equipment and ergonomic products.', status: 'Inactive', createdAt: new Date('2025-09-20') },
-        { _id: '5', name: 'Global Components', company: 'Global Tech Components', email: 'support@globalcomp.com', phone: '+1 800 567 8901', address: '500 Tech Park', city: 'Austin', country: 'USA', contactPerson: 'David Kim', notes: '', status: 'Active', createdAt: new Date('2026-02-28') },
-      ]);
+      setSuppliers([]);
+      setError(err.response?.data?.message || err.message);
     } finally { setLoading(false); }
   };
 
@@ -64,19 +61,17 @@ export default function Suppliers() {
     try {
       if (editing) await supplierAPI.update(editing._id, form);
       else await supplierAPI.create(form);
-      loadData();
+      await loadData();
       setShowModal(false);
     } catch (err) {
-      if (editing) setSuppliers(suppliers.map(s => s._id === editing._id ? { ...s, ...form } : s));
-      else setSuppliers([{ ...form, _id: Date.now().toString() }, ...suppliers]);
-      setShowModal(false);
+      setError(err.response?.data?.message || err.message);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this supplier?')) return;
-    try { await supplierAPI.delete(id); loadData(); }
-    catch (err) { setSuppliers(suppliers.filter(s => s._id !== id)); }
+    try { await supplierAPI.delete(id); await loadData(); }
+    catch (err) { setError(err.response?.data?.message || err.message); }
   };
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent" /></div>;
@@ -97,6 +92,7 @@ export default function Suppliers() {
           <Plus size={18} /> Add Supplier
         </motion.button>
       </motion.div>
+      {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
         {[

@@ -151,11 +151,11 @@ const navItems = [
         label: "Inventory Maintenance",
         children: [
           {
-            path: "/inventory-maintenance/cycle-count",
+            path: "/inventory-maintenance?tab=cycle-count",
             label: "Cycle Count",
           },
           {
-            path: "/inventory-maintenance/stock-count",
+            path: "/inventory-maintenance?tab=stock-count",
             label: "Stock Count",
           },
         ],
@@ -201,11 +201,18 @@ const navItems = [
 ];
 
 function LayoutContent() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const displayName = user?.name?.trim() || "User";
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
 
   const [expandedItems, setExpandedItems] = useState({
     "/product-history": true,
@@ -532,24 +539,16 @@ function LayoutContent() {
               className="mx-2 mb-3 p-2.5 rounded-xl bg-gradient-to-r from-[#1e5fa5]/80 to-[#2a7ac9]/60 border border-white/10 cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white font-bold shadow-md overflow-hidden flex-shrink-0">
-                  <img
-                    src="https://coresg-normal.trae.ai/api/ide/v1/text_to_image?prompt=professional%20male%20portrait%20indian%20manager%20headshot&image_size=square"
-                    alt="avatar"
-                    className="w-full h-full object-cover rounded-lg"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
-                  />
-                  <span className="absolute text-sm">V</span>
+                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-sm font-bold shadow-md flex-shrink-0">
+                  {initials}
                 </div>
 
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-white text-[13px] truncate">
-                    Vishnu R
+                    {displayName}
                   </p>
                   <p className="text-[11px] text-sky-200/90 truncate">
-                    User - Management
+                    {user?.role || "Staff"}
                   </p>
                 </div>
               </div>

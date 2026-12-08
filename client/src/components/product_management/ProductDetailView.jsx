@@ -11,10 +11,7 @@ import {
   Settings,
 } from "lucide-react";
 import ConfirmDialog from "../common/ConfirmDialog";
-
-import { API_URL as API_BASE } from "../../api/config";
-
-const API_URL = `${API_BASE}/products`;
+import { productAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
@@ -97,12 +94,7 @@ export default function ProductDetailView({
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_URL}/${p._id}`, {
-        method: "DELETE",
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      });
-      const data = await res.json();
+      const { data } = await productAPI.delete(p._id);
       if (data.success) {
         setShowConfirm(false);
         if (onDelete) onDelete(p._id);

@@ -17,7 +17,7 @@ import {
 import PurchaseOrderDetail from "../../components/purchase_management/PurchaseOrderDetail";
 import EditPurchaseOrder from "../../components/purchase_management/EditPurchaseOrder";
 
-import { API_URL } from "../../api/config";
+import { purchaseAPI } from "../../api";
 const ITEMS_PER_PAGE = 10;
 
 const StatCard = ({
@@ -65,27 +65,18 @@ export default function PurchaseOrders() {
   const [view, setView] = useState("list");
   const [selectedPO, setSelectedPO] = useState(null);
 
-  const getToken = () => localStorage.getItem("token");
-
   const fetchPurchaseOrders = useCallback(async () => {
     try {
-      const token = getToken();
       const params = new URLSearchParams();
       params.append("page", currentPage);
       params.append("limit", ITEMS_PER_PAGE);
       if (searchPO) params.append("search", searchPO);
       if (vendor) params.append("supplier", vendor);
-      if (statusFilter !== "All Status") params.append("status", statusFilter.toLowerCase());
+      if (statusFilter !== "All Status") params.append("status", statusFilter);
       if (dateFrom) params.append("dateFrom", dateFrom);
       if (dateTo) params.append("dateTo", dateTo);
 
-      const res = await fetch(`${API_URL}/purchases?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await purchaseAPI.getAll(params);
       if (data.success) {
         setPurchaseOrders(data.purchases || []);
         setTotalPages(data.pages || 1);

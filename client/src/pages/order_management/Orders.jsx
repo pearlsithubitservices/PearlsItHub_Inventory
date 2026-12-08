@@ -34,36 +34,30 @@ export default function Orders() {
   const [cart, setCart] = useState([]);
   const [orderForm, setOrderForm] = useState({ customer: '', paymentMethod: 'cash', tax: 0, discount: 0, notes: '' });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     try {
-      const [oRes, pRes, cRes] = await Promise.all([orderAPI.getAll(), productAPI.getAll(), customerAPI.getAll()]);
-      setOrders(oRes.data.orders || []);
+      setError('');
+      const [oRes, pRes, cRes] = await Promise.all([
+        orderAPI.getAll(),
+        productAPI.getAll({ limit: 100 }),
+        customerAPI.getAll(),
+      ]);
+      setOrders((oRes.data.orders || []).map((order) => ({
+        ...order,
+        status: order.status?.toLowerCase(),
+        paymentMethod: order.paymentMethod?.toLowerCase(),
+      })));
       setProducts(pRes.data.products || []);
       setCustomers(cRes.data.customers || []);
     } catch (err) {
-      setOrders([
-        { _id: '1', orderNumber: 'ORD-1723648200', customer: { _id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '+1 555 123 4567' }, items: [{ name: 'Wireless Headphones', quantity: 1, price: 299, total: 299 }, { name: 'USB-C Hub', quantity: 2, price: 59, total: 118 }], subtotal: 417, tax: 33.36, discount: 0, total: 450.36, status: 'delivered', paymentMethod: 'card', createdAt: new Date('2026-08-13'), notes: '' },
-        { _id: '2', orderNumber: 'ORD-1723561800', customer: { _id: '2', name: 'Bob Smith' }, items: [{ name: 'Smart Watch Pro', quantity: 1, price: 399, total: 399 }], subtotal: 399, tax: 31.92, discount: 0, total: 430.92, status: 'shipped', paymentMethod: 'bank_transfer', createdAt: new Date('2026-08-12') },
-        { _id: '3', orderNumber: 'ORD-1723475400', customer: { _id: '3', name: 'Carol Davis' }, items: [{ name: 'Ergonomic Mouse', quantity: 2, price: 79, total: 158 }, { name: 'Keyboard RGB', quantity: 1, price: 149, total: 149 }], subtotal: 307, tax: 24.56, discount: 15, total: 316.56, status: 'confirmed', paymentMethod: 'cash', createdAt: new Date('2026-08-11') },
-        { _id: '4', orderNumber: 'ORD-1723389000', customer: { _id: '4', name: 'David Wilson' }, items: [{ name: 'Bluetooth Speaker', quantity: 3, price: 89, total: 267 }], subtotal: 267, tax: 21.36, discount: 0, total: 288.36, status: 'pending', paymentMethod: 'credit', createdAt: new Date('2026-08-10') },
-        { _id: '5', orderNumber: 'ORD-1723302600', customer: { _id: '5', name: 'Emma Brown' }, items: [{ name: 'Mechanical Keyboard', quantity: 2, price: 149, total: 298 }], subtotal: 298, tax: 23.84, discount: 10, total: 311.84, status: 'delivered', paymentMethod: 'card', createdAt: new Date('2026-08-09') },
-      ]);
-      setProducts([
-        { _id: 'p1', name: 'Wireless Headphones Pro', sku: 'AUD-001', price: 299, stock: 45 },
-        { _id: 'p2', name: 'Smart Watch Series 5', sku: 'WCH-002', price: 399, stock: 28 },
-        { _id: 'p3', name: 'Bluetooth Speaker Mini', sku: 'AUD-003', price: 89, stock: 3 },
-        { _id: 'p4', name: 'USB-C Hub 7-in-1', sku: 'ACC-004', price: 59, stock: 12 },
-        { _id: 'p5', name: 'Ergonomic Wireless Mouse', sku: 'ACC-005', price: 79, stock: 62 },
-        { _id: 'p6', name: 'Mechanical Keyboard RGB', sku: 'ACC-006', price: 149, stock: 18 },
-      ]);
-      setCustomers([
-        { _id: '1', name: 'Alice Johnson' }, { _id: '2', name: 'Bob Smith' },
-        { _id: '3', name: 'Carol Davis' }, { _id: '4', name: 'David Wilson' },
-        { _id: '5', name: 'Emma Brown' }
-      ]);
+      setOrders([]);
+      setProducts([]);
+      setCustomers([]);
+      setError(err.response?.data?.message || err.message);
     } finally { setLoading(false); }
   };
 
@@ -76,10 +70,17 @@ export default function Orders() {
   const addToCart = (product) => {
     const existing = cart.find(i => i.product === product._id);
     if (existing) {
-      if (existing.quantity >= product.stock) return;
+      const stock = product.currentStock ?? product.stock ?? 0;
+      if (existing.quantity >= stock) return;
       setCart(cart.map(i => i.product === product._id ? { ...i, quantity: i.quantity + 1 } : i));
     } else {
-      setCart([...cart, { product: product._id, name: product.name, quantity: 1, price: product.price, stock: product.stock }]);
+      setCart([...cart, {
+        product: product._id,
+        name: product.name,
+        quantity: 1,
+        price: product.sellingPrice ?? product.price ?? 0,
+        stock: product.currentStock ?? product.stock ?? 0,
+      }]);
     }
   };
 
@@ -105,17 +106,10 @@ export default function Orders() {
         tax: orderForm.tax, discount: orderForm.discount,
         paymentMethod: orderForm.paymentMethod, notes: orderForm.notes
       });
-      loadData();
+      await loadData();
     } catch (err) {
-      const newOrder = {
-        _id: Date.now().toString(),
-        orderNumber: 'ORD-' + Date.now(),
-        customer: customers.find(c => c._id === orderForm.customer) || { name: 'New' },
-        items: cart.map(i => ({ ...i, total: i.price * i.quantity })),
-        subtotal, tax: taxAmount, discount: discountAmount, total: grandTotal,
-        status: 'confirmed', paymentMethod: orderForm.paymentMethod, createdAt: new Date()
-      };
-      setOrders([newOrder, ...orders]);
+      setError(err.response?.data?.message || err.message);
+      return;
     }
     setCart([]);
     setOrderForm({ customer: '', paymentMethod: 'cash', tax: 0, discount: 0, notes: '' });
@@ -127,14 +121,14 @@ export default function Orders() {
       await orderAPI.updateStatus(id, status);
       loadData();
     } catch (err) {
-      setOrders(orders.map(o => o._id === id ? { ...o, status } : o));
+      setError(err.response?.data?.message || err.message);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this order?')) return;
     try { await orderAPI.delete(id); loadData(); }
-    catch (err) { setOrders(orders.filter(o => o._id !== id)); }
+    catch (err) { setError(err.response?.data?.message || err.message); }
   };
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent" /></div>;
@@ -153,6 +147,7 @@ export default function Orders() {
           <Plus size={18} /> New Order
         </motion.button>
       </motion.div>
+      {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
         {[
@@ -300,13 +295,13 @@ export default function Orders() {
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => addToCart(p)}
-                        disabled={p.stock === 0}
+                        disabled={(p.currentStock ?? p.stock ?? 0) <= 0}
                         className="p-2.5 text-left border border-slate-200 rounded-xl hover:border-primary-300 hover:bg-primary-50/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <p className="text-sm font-semibold text-slate-800 truncate">{p.name}</p>
                         <div className="flex justify-between mt-1 text-xs">
                           <span className="text-primary-600 font-medium">${p.price}</span>
-                          <span className={`${p.stock <= 3 ? 'text-amber-600' : 'text-slate-500'}`}>{p.stock} in stock</span>
+                          <span className={`${(p.currentStock ?? p.stock ?? 0) <= 3 ? 'text-amber-600' : 'text-slate-500'}`}>{p.currentStock ?? p.stock ?? 0} in stock</span>
                         </div>
                       </motion.button>
                     ))}

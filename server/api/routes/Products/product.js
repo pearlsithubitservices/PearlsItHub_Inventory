@@ -6,6 +6,7 @@ const {
   createProduct,
   getProducts,
   getProductById,
+  getProductStock,
   updateProduct,
   deleteProduct
 } = require("../../controller/Products/product");
@@ -15,6 +16,9 @@ router.post('/', createProduct);
 
 // Get All Products
 router.get('/', getProducts);
+
+// Keep the stock subroute before /:id so "stock" is not treated as an ID.
+router.get('/:id/stock', getProductStock);
 
 // Get Single Product
 router.get('/:id', getProductById);

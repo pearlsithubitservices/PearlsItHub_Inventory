@@ -2,15 +2,13 @@ import { useState, useEffect, useCallback } from "react";
 import { ArrowLeft, Package, Download } from "lucide-react";
 import { motion } from "framer-motion";
 
-import { API_URL } from "../../api/config";
+import { productAPI } from "../../api";
 
 export default function ProductDetailView({ productId, onBack }) {
   const [product, setProduct] = useState(null);
   const [warehouseStock, setWarehouseStock] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  const getToken = () => localStorage.getItem("token");
 
   useEffect(() => {
     if (!productId) {
@@ -21,18 +19,7 @@ export default function ProductDetailView({ productId, onBack }) {
 
     const fetchProductDetails = async () => {
       try {
-        const token = getToken();
-        const url = `${API_URL}/products/stock/${productId}`;
-        console.log("Fetching product from:", url);
-        const res = await fetch(url, {
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        });
-        console.log("Response status:", res.status);
-        const data = await res.json();
-        console.log("Response data:", data);
+        const { data } = await productAPI.getStock(productId);
         if (res.ok && data.success) {
           setProduct(data.product);
           setWarehouseStock(data.warehouseStock || []);

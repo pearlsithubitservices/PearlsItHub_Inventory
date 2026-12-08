@@ -13,8 +13,6 @@ import Customers from './pages/customer_management/Customers';
 import Orders from './pages/order_management/Orders';
 import ProductHistory from './pages/product_management/ProductHistory';
 import InventoryMaintenance from "./pages/inventory_management/InventoryMaintenance.jsx";
-import CycleCount from "./pages/inventory_management/CycleCount.jsx";
-import StockCount from "./pages/inventory_management/StockCount.jsx";
 
 
 import StockInForm from './pages/product_management/StockInForm';
@@ -125,16 +123,14 @@ export default function App() {
             element={<InventoryMaintenance />}
           />
 
-          {/* NEW: Standalone Cycle Count page */}
           <Route
             path="inventory-maintenance/cycle-count"
-            element={<CycleCount />}
+            element={<Navigate to="/inventory-maintenance?tab=cycle-count" replace />}
           />
 
-          {/* NEW: Standalone Stock Count page */}
           <Route
             path="inventory-maintenance/stock-count"
-            element={<StockCount />}
+            element={<Navigate to="/inventory-maintenance?tab=stock-count" replace />}
           />
 
           <Route path="warranty" element={<Warranty />} />

@@ -19,22 +19,18 @@ export default function Customers() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', phone: '', address: '', city: '', country: '', notes: '', status: 'Active' });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     try {
+      setError('');
       const res = await customerAPI.getAll();
       setCustomers(res.data.customers || []);
     } catch (err) {
-      setCustomers([
-        { _id: '1', name: 'Alice Johnson', email: 'alice@example.com', phone: '+1 555 123 4567', address: '123 Main St', city: 'New York', country: 'USA', totalPurchases: 12500, status: 'Active', createdAt: new Date('2026-01-15'), lastPurchase: new Date('2026-08-10') },
-        { _id: '2', name: 'Bob Smith', email: 'bob@example.com', phone: '+1 555 234 5678', address: '456 Oak Ave', city: 'Los Angeles', country: 'USA', totalPurchases: 8200, status: 'Active', createdAt: new Date('2026-02-20'), lastPurchase: new Date('2026-08-05') },
-        { _id: '3', name: 'Carol Davis', email: 'carol@example.com', phone: '+1 555 345 6789', address: '789 Pine Rd', city: 'Chicago', country: 'USA', totalPurchases: 15800, status: 'Active', createdAt: new Date('2026-01-05'), lastPurchase: new Date('2026-08-13') },
-        { _id: '4', name: 'David Wilson', email: 'david@example.com', phone: '+1 555 456 7890', address: '321 Elm St', city: 'Houston', country: 'USA', totalPurchases: 3400, status: 'Inactive', createdAt: new Date('2026-03-10'), lastPurchase: new Date('2026-05-20') },
-        { _id: '5', name: 'Emma Brown', email: 'emma@example.com', phone: '+1 555 567 8901', address: '654 Cedar Ln', city: 'Phoenix', country: 'USA', totalPurchases: 9700, status: 'Active', createdAt: new Date('2026-02-01'), lastPurchase: new Date('2026-08-11') },
-        { _id: '6', name: 'Frank Miller', email: 'frank@example.com', phone: '+1 555 678 9012', address: '987 Maple Dr', city: 'Dallas', country: 'USA', totalPurchases: 5600, status: 'Active', createdAt: new Date('2026-04-01'), lastPurchase: new Date('2026-07-25') },
-      ]);
+      setCustomers([]);
+      setError(err.response?.data?.message || err.message);
     } finally { setLoading(false); }
   };
 
@@ -64,16 +60,14 @@ export default function Customers() {
       loadData();
       setShowModal(false);
     } catch (err) {
-      if (editing) setCustomers(customers.map(c => c._id === editing._id ? { ...c, ...form } : c));
-      else setCustomers([{ ...form, _id: Date.now().toString(), totalPurchases: 0 }, ...customers]);
-      setShowModal(false);
+      setError(err.response?.data?.message || err.message);
     }
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this customer?')) return;
     try { await customerAPI.delete(id); loadData(); }
-    catch (err) { setCustomers(customers.filter(c => c._id !== id)); }
+    catch (err) { setError(err.response?.data?.message || err.message); }
   };
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent" /></div>;
@@ -94,6 +88,7 @@ export default function Customers() {
           <Plus size={18} /> Add Customer
         </motion.button>
       </motion.div>
+      {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
         {[
