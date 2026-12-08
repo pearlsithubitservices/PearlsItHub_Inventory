@@ -4,7 +4,6 @@ import {
   Activity,
   AlertTriangle,
   Boxes,
-  Building2,
   CalendarDays,
   Download,
   Package,
@@ -323,7 +322,12 @@ export default function Reports() {
     >
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Reports &amp; Analytics
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Inventory, stock movement, and purchasing insights.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-end gap-2 no-print">
@@ -558,13 +562,21 @@ export default function Reports() {
           {purchaseStatusData.length ? (
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={purchaseStatusData} margin={{ top: 8, right: 8, left: -18, bottom: 8 }}>
+                <BarChart data={purchaseStatusData} margin={{ top: 8, right: 72, left: -18, bottom: 8 }}>
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 10 }} />
+                  <YAxis yAxisId="orders" tick={{ fontSize: 10 }} />
+                  <YAxis
+                    yAxisId="amount"
+                    orientation="right"
+                    tick={{ fontSize: 10 }}
+                    tickFormatter={(value) => currency(value)}
+                    width={68}
+                  />
                   <Tooltip formatter={(value, name) => [name === "Purchase Amount" ? currency(value) : number(value), name]} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar yAxisId="left" dataKey="orders" name="Orders" fill="#2563eb" radius={[5, 5, 0, 0]} />
+                  <Bar yAxisId="orders" dataKey="orders" name="Orders" fill="#2563eb" radius={[5, 5, 0, 0]} />
+                  <Bar yAxisId="amount" dataKey="amount" name="Purchase Amount" fill="#10b981" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
