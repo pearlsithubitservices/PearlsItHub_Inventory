@@ -77,3 +77,20 @@ body {
     background: white !important;
   }
 }
+
+/* User & Role Management modal fields */
+.modal-input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.65rem 0.8rem;
+  color: #1e293b;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.modal-input:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
+}

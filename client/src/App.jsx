@@ -30,6 +30,7 @@ import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Dashboard from './pages/Dashboard';
 import Reports from './pages/reports/Reports';
+import UsersPage from './pages/user_management/Users';
 import Layout from './components/common/Layout';
 import { FileQuestion } from 'lucide-react';
 
@@ -164,16 +165,7 @@ export default function App() {
             }
           />
 
-          <Route
-            path="users"
-            element={
-              <Placeholder
-                title="User & Role Management"
-                description="Manage users, roles, permissions, and access control."
-                icon={FileQuestion}
-              />
-            }
-          />
+          <Route path="users" element={<UsersPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
