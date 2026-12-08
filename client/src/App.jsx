@@ -29,6 +29,7 @@ import Warranty from './pages/product_management/Warranty';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Dashboard from './pages/Dashboard';
+import Reports from './pages/reports/Reports';
 import Layout from './components/common/Layout';
 import { FileQuestion } from 'lucide-react';
 
@@ -150,16 +151,7 @@ export default function App() {
             }
           />
 
-          <Route
-            path="reports"
-            element={
-              <Placeholder
-                title="Reports & Analytics"
-                description="Advanced reporting, business intelligence, and custom dashboards."
-                icon={FileQuestion}
-              />
-            }
-          />
+          <Route path="reports" element={<Reports />} />
 
           <Route
             path="notifications"

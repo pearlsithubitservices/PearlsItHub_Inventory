@@ -75,3 +75,13 @@ export const dashboardAPI = {
 };
 
 export default api;
+
+
+// Reports & Analytics endpoints already available in the existing backend.
+export const analyticsAPI = {
+  getStockOverview: () => api.get('/analytics/stock-overview'),
+  getStockMovement: (params = {}) => api.get('/analytics/stock-movement', { params }),
+  getLowStockAlerts: () => api.get('/analytics/low-stock-alerts'),
+  getPurchaseAnalytics: (params = {}) => api.get('/analytics/purchase-analytics', { params }),
+  getInventoryValue: () => api.get('/analytics/inventory-value'),
+};
