@@ -75,6 +75,22 @@ const createStockEntry = async (req, res) => {
       notes,
     } = req.body;
 
+    const transactionTypeBySource = {
+      purchase: "Purchase",
+      "purchase order": "Purchase",
+      return: "Return",
+      transfer: "Transfer",
+      adjustment: "Adjustment",
+    };
+    const transactionType =
+      transactionTypeBySource[String(sourceType || "").trim().toLowerCase()];
+    if (!transactionType || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "A supported source type and at least one stock item are required.",
+      });
+    }
+
     const warehouseExists = await Warehouse.findById(warehouse);
     if (!warehouseExists) {
       return res.status(400).json({ success: false, message: "Warehouse not found" });
@@ -131,12 +147,7 @@ const createStockEntry = async (req, res) => {
       await StockHistory.create({
         product: product._id,
         warehouse: warehouse,
-        transactionType: {
-          "Purchase Order": "Purchase",
-          Return: "Return",
-          Transfer: "Transfer",
-          Adjustment: "Adjustment"
-        }[sourceType],
+        transactionType,
         quantityChange: Number(item.quantity),
         previousStock: product.currentStock - Number(item.quantity),
         newStock: product.currentStock,

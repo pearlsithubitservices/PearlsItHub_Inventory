@@ -119,7 +119,7 @@ const receivePurchase = async (req, res) => {
       return res.status(404).json({ message: 'Purchase not found' });
     }
 
-    if (purchase.status === 'cancelled') {
+    if (String(purchase.status).toLowerCase() === 'cancelled') {
       return res.status(400).json({ message: 'Cannot receive cancelled purchase' });
     }
 
@@ -169,7 +169,7 @@ const receivePurchase = async (req, res) => {
         await StockHistory.create([{
           product: receivedItem.productId,
           warehouse: purchase.warehouse,
-          transactionType: 'purchase',
+          transactionType: 'Purchase',
           quantityChange: receivedQty,
           previousStock,
           newStock: previousStock + receivedQty,
@@ -190,10 +190,10 @@ const receivePurchase = async (req, res) => {
       );
 
       if (allReceived) {
-        purchase.status = 'received';
+        purchase.status = 'Received';
         purchase.actualDeliveryDate = new Date();
       } else if (partiallyReceived) {
-        purchase.status = 'partially_received';
+        purchase.status = 'Partially_Received';
       }
 
       await purchase.save({ session });

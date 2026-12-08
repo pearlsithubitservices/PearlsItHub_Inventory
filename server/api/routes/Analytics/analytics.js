@@ -1,7 +1,13 @@
 const express = require("express");
 const router = express.Router();
 const { protect } = require("../../middleware/auth");
-const { getStockOverview, getStockMovement, getLowStockAlerts, getPurchaseAnalytics, getInventoryValue } = require("../../controller/Analytics/analytics");
+const {
+  getStockOverview,
+  getStockMovement,
+  getLowStockAlerts,
+  getPurchaseAnalytics,
+  getInventoryValue,
+} = require("../../controller/Analytics/analytics");
 
 router.use(protect);
 router.get("/stock-overview", getStockOverview);

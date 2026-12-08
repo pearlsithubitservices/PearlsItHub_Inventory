@@ -46,6 +46,7 @@ const inventoryCountSchema = new mongoose.Schema(
 );
 
 inventoryCountSchema.index({ type: 1, createdAt: -1 });
+inventoryCountSchema.index({ type: 1, countDate: -1 });
 inventoryCountSchema.index({ warehouse: 1, countDate: -1 });
 
 module.exports = mongoose.model("InventoryCount", inventoryCountSchema);
