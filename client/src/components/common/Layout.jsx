@@ -27,7 +27,10 @@ const pageMeta = {
     title: "Dashboard",
     subtitle: "Inventory Overview",
   },
-
+  "/executive/inventory-executive-dashboard": {
+   title: "Inventory Executive Dashboard",
+   subtitle: "Your daily inventory operations, stock updates and assigned tasks.",
+  },
   "/products": {
     title: "Product Management",
     subtitle: "Manage, track, and optimize your inventory status in real-time.",
@@ -112,7 +115,11 @@ const navItems = [
         icon: LayoutDashboard,
         label: "Dashboard",
       },
-
+      {
+        path: "/executive//inventory-executive-dashboard",
+        icon: Warehouse,
+        label: "Inventory Executive Dashboard",
+      },
       {
         path: "/products",
         icon: Package,

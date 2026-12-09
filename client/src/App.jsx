@@ -2,7 +2,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from './context/AuthContext';
-
 import Products from './pages/product_management/Products';
 import Stock from './pages/stock_management/Stock';
 import PurchaseOrders from './pages/purchase_management/PurchaseOrders';
@@ -15,8 +14,6 @@ import ProductHistory from './pages/product_management/ProductHistory';
 import InventoryMaintenance from "./pages/inventory_management/InventoryMaintenance.jsx";
 import CycleCount from "./pages/inventory_management/CycleCount.jsx";
 import StockCount from "./pages/inventory_management/StockCount.jsx";
-
-
 import StockInForm from './pages/product_management/StockInForm';
 import StockOutForm from './pages/product_management/StockOutForm';
 import StockTransferForm from './pages/product_management/StockTransferForm';
@@ -25,7 +22,6 @@ import SupplierReturnForm from './pages/product_management/SupplierReturnForm';
 import ManualAdjustmentForm from './pages/product_management/ManualAdjustmentForm';
 import PhysicalAuditForm from './pages/product_management/PhysicalAuditForm';
 import Warranty from './pages/product_management/Warranty';
-
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import Dashboard from './pages/Dashboard';
@@ -33,7 +29,7 @@ import Reports from './pages/reports/Reports';
 import UsersPage from './pages/user_management/Users';
 import Layout from './components/common/Layout';
 import { FileQuestion } from 'lucide-react';
-
+import InventoryExecutiveDashboard from "./pages/dashboards/InventoryExecutiveDashboard";
 const Placeholder = ({ title, description, icon: Icon }) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
@@ -100,7 +96,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
 
           <Route path="dashboard" element={<Dashboard />} />
-
+          <Route path="executive/inventory-executive-dashboard" element={<InventoryExecutiveDashboard />}/>
           <Route path="products" element={<Products />} />
           <Route path="stock" element={<Stock />} />
 
@@ -127,13 +123,11 @@ export default function App() {
             element={<InventoryMaintenance />}
           />
 
-          {/* NEW: Standalone Cycle Count page */}
+          
           <Route
             path="inventory-maintenance/cycle-count"
             element={<CycleCount />}
           />
-
-          {/* NEW: Standalone Stock Count page */}
           <Route
             path="inventory-maintenance/stock-count"
             element={<StockCount />}
