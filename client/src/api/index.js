@@ -41,6 +41,18 @@ export const authAPI = {
   updateProfile: (data) => api.put('/auth/profile', data),
 };
 
+export const usersAPI = {
+  getAll: (params) => api.get('/users', { params }),
+  create: (data) => api.post('/users', data),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  delete: (id) => api.delete(`/users/${id}`),
+  getRoles: () => api.get('/users/roles'),
+  createRole: (data) => api.post('/users/roles', data),
+  updateRole: (id, data) => api.put(`/users/roles/${id}`, data),
+  deleteRole: (id) => api.delete(`/users/roles/${id}`),
+  getActivity: () => api.get('/users/activity'),
+};
+
 export const productAPI = {
   getAll: (params) => api.get('/products', { params }),
   getById: (id) => api.get(`/products/${id}`),

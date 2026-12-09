@@ -9,25 +9,31 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     role: {
       type: String,
-      enum: ["Admin", "Manager", "Staff"],
-      default: "Admin",
+      required: true,
+      default: "Viewer",
       set: (v) =>
         typeof v === "string" && v.length > 0
-          ? v.charAt(0).toUpperCase() + v.slice(1).toLowerCase()
+          ? v.trim()
           : v,
     },
     phone: { type: String },
     avatar: { type: String },
+    department: { type: String, default: "Operations" },
+    status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
+    lastLoginAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
+  if (!this.isModified("password")) return next();
+  try {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
     next();
+  } catch (error) {
+    next(error);
   }
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword) {

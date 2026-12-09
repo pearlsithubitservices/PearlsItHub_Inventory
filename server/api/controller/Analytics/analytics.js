@@ -3,8 +3,6 @@ const Product = require("../../models/Product");
 const StockHistory = require("../../models/StockHistory");
 const Purchase = require("../../models/Purchase");
 const WarehouseStock = require("../../models/WarehouseStock");
-const Order = require("../../models/Order");
-const InventoryCount = require("../../models/InventoryCount");
 
 const stockQuantity = {
   $ifNull: ["$currentStock", { $ifNull: ["$stock", 0] }],
@@ -251,7 +249,6 @@ const getPurchaseAnalytics = async (req, res) => {
             _id: "$status",
             count: { $sum: 1 },
             totalAmount: { $sum: "$totalAmount" },
-            paidAmount: { $sum: { $ifNull: ["$paidAmount", 0] } },
           },
         },
         { $sort: { _id: 1 } },
@@ -262,8 +259,7 @@ const getPurchaseAnalytics = async (req, res) => {
           $group: {
             _id: "$supplier",
             orderCount: { $sum: 1 },
-            totalSpent: { $sum: { $ifNull: ["$paidAmount", 0] } },
-            totalOrderValue: { $sum: "$totalAmount" },
+            totalSpent: { $sum: "$totalAmount" },
           },
         },
         {
@@ -281,7 +277,6 @@ const getPurchaseAnalytics = async (req, res) => {
             name: "$supplierInfo.name",
             orderCount: 1,
             totalSpent: 1,
-            totalOrderValue: 1,
           },
         },
         { $sort: { totalSpent: -1 } },
@@ -359,223 +354,12 @@ const getInventoryValue = async (req, res) => {
   }
 };
 
-const getSalesAnalytics = async (req, res) => {
-  try {
-    const matchQuery = {
-      ...getDateFilter(req.query, "createdAt"),
-      status: { $ne: "Cancelled" },
-    };
-    const [overview, salesByDate, topCustomers] = await Promise.all([
-      Order.aggregate([
-        { $match: matchQuery },
-        {
-          $group: {
-            _id: null,
-            orderCount: { $sum: 1 },
-            revenue: { $sum: "$total" },
-          },
-        },
-        {
-          $project: {
-            _id: 0,
-            orderCount: 1,
-            revenue: 1,
-            averageOrderValue: {
-              $cond: [
-                { $gt: ["$orderCount", 0] },
-                { $divide: ["$revenue", "$orderCount"] },
-                0,
-              ],
-            },
-          },
-        },
-      ]),
-      Order.aggregate([
-        { $match: matchQuery },
-        {
-          $group: {
-            _id: {
-              $dateToString: {
-                format: "%Y-%m-%d",
-                date: "$createdAt",
-                timezone: "UTC",
-              },
-            },
-            orderCount: { $sum: 1 },
-            revenue: { $sum: "$total" },
-          },
-        },
-        { $sort: { _id: 1 } },
-      ]),
-      Order.aggregate([
-        { $match: matchQuery },
-        {
-          $group: {
-            _id: "$customer",
-            orderCount: { $sum: 1 },
-            revenue: { $sum: "$total" },
-          },
-        },
-        {
-          $lookup: {
-            from: "customers",
-            localField: "_id",
-            foreignField: "_id",
-            as: "customerInfo",
-          },
-        },
-        { $unwind: { path: "$customerInfo", preserveNullAndEmptyArrays: true } },
-        {
-          $project: {
-            _id: 1,
-            name: { $ifNull: ["$customerInfo.name", "Deleted customer"] },
-            orderCount: 1,
-            revenue: 1,
-          },
-        },
-        { $sort: { revenue: -1 } },
-        { $limit: 10 },
-      ]),
-    ]);
-
-    res.json({
-      success: true,
-      overview: overview[0] || {
-        orderCount: 0,
-        revenue: 0,
-        averageOrderValue: 0,
-      },
-      salesByDate,
-      topCustomers,
-    });
-  } catch (error) {
-    handleError(res, error);
-  }
-};
-
-const getCycleCountAnalytics = async (req, res) => {
-  try {
-    const matchQuery = {
-      ...getDateFilter(req.query, "countDate"),
-      type: "Cycle Count",
-    };
-    const results = await InventoryCount.aggregate([
-      { $match: matchQuery },
-      {
-        $addFields: {
-          varianceUnits: {
-            $sum: {
-              $map: {
-                input: { $ifNull: ["$items", []] },
-                as: "item",
-                in: {
-                  $cond: [
-                    { $ne: [{ $ifNull: ["$$item.countedQuantity", null] }, null] },
-                    {
-                      $abs: {
-                        $subtract: [
-                          "$$item.countedQuantity",
-                          "$$item.expectedQuantity",
-                        ],
-                      },
-                    },
-                    0,
-                  ],
-                },
-              },
-            },
-          },
-        },
-      },
-      {
-        $facet: {
-          summary: [
-            {
-              $group: {
-                _id: null,
-                totalCounts: { $sum: 1 },
-                completedCounts: {
-                  $sum: { $cond: [{ $eq: ["$status", "Completed"] }, 1, 0] },
-                },
-                inProgressCounts: {
-                  $sum: { $cond: [{ $eq: ["$status", "In Progress"] }, 1, 0] },
-                },
-                pendingCounts: {
-                  $sum: { $cond: [{ $eq: ["$status", "Pending"] }, 1, 0] },
-                },
-                varianceUnits: {
-                  $sum: {
-                    $cond: [
-                      { $eq: ["$status", "Completed"] },
-                      "$varianceUnits",
-                      0,
-                    ],
-                  },
-                },
-              },
-            },
-            { $project: { _id: 0 } },
-          ],
-          history: [
-            { $sort: { countDate: -1, createdAt: -1 } },
-            { $limit: 50 },
-            {
-              $lookup: {
-                from: "warehouses",
-                localField: "warehouse",
-                foreignField: "_id",
-                as: "warehouseInfo",
-              },
-            },
-            {
-              $unwind: {
-                path: "$warehouseInfo",
-                preserveNullAndEmptyArrays: true,
-              },
-            },
-            {
-              $project: {
-                referenceNo: 1,
-                status: 1,
-                countDate: 1,
-                assignedTo: 1,
-                varianceUnits: 1,
-                warehouseName: {
-                  $ifNull: ["$warehouseInfo.name", "Deleted warehouse"],
-                },
-                itemCount: { $size: { $ifNull: ["$items", []] } },
-              },
-            },
-          ],
-        },
-      },
-    ]);
-
-    const result = results[0] || {};
-    res.json({
-      success: true,
-      summary: result.summary?.[0] || {
-        totalCounts: 0,
-        completedCounts: 0,
-        inProgressCounts: 0,
-        pendingCounts: 0,
-        varianceUnits: 0,
-      },
-      history: result.history || [],
-    });
-  } catch (error) {
-    handleError(res, error);
-  }
-};
-
 module.exports = {
   getStockOverview,
   getStockMovement,
   getLowStockAlerts,
   getPurchaseAnalytics,
   getInventoryValue,
-  getSalesAnalytics,
-  getCycleCountAnalytics,
   getDateFilter,
   getObjectIdFilter,
 };
