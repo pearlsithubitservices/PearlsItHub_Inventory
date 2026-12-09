@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usersAPI } from '../../api';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import {
   Users as UsersIcon, ShieldCheck, History, Search, Bell, Plus, Filter, MoreVertical,
   Pencil, Trash2, Mail, Briefcase, Check, X, Layers, Activity,
@@ -17,6 +18,7 @@ const permissionModules = [
   { name: 'Vendors & Procurement', icon: Briefcase },
   { name: 'Inventory Maintenance', icon: Settings },
   { name: 'Inventory Audit', icon: Shield },
+  { name: 'Customer & Order Management', icon: UsersIcon },
   { name: 'Reports & Analytics', icon: FileText },
   { name: 'User & Role Management', icon: UsersIcon },
 ];
@@ -76,6 +78,7 @@ export default function Users() {
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(1);
   const [roleList, setRoleList] = useState([]);
+  const [rolesLoading, setRolesLoading] = useState(true);
   const [activityRows, setActivityRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -85,6 +88,9 @@ export default function Users() {
   const usersRequestId = useRef(0);
   const [modal, setModal] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
+  const [selectedRole, setSelectedRole] = useState(null);
+  const [roleToDelete, setRoleToDelete] = useState(null);
+  const [deletingRole, setDeletingRole] = useState(false);
   const [menuUser, setMenuUser] = useState(null);
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'Viewer', department: 'Operations' });
   const [newRole, setNewRole] = useState({ name: '', desc: '' });
@@ -122,22 +128,32 @@ export default function Users() {
   }, [page, searchQuery, statusFilter]);
 
   const loadRolesAndActivity = useCallback(async () => {
+    setRolesLoading(true);
     try {
-      const [rolesResponse, activityResponse] = await Promise.all([
+      const [rolesResult, activityResult] = await Promise.allSettled([
         usersAPI.getRoles(), usersAPI.getActivity(),
       ]);
-      const fetchedRoles = rolesResponse.data.roles;
-      setRoleList(fetchedRoles);
-      setActivityRows(activityResponse.data.activity);
-      if (fetchedRoles.length && !fetchedRoles.some((role) => role.name === permissionRole)) {
-        setPermissionRole(fetchedRoles[0].name);
-        setPermissions(toPermissions(fetchedRoles[0]));
+      if (rolesResult.status === 'fulfilled') {
+        const fetchedRoles = rolesResult.value.data.roles;
+        setRoleList(fetchedRoles);
+        const activeRole = fetchedRoles.find((role) => role.name === permissionRole)
+          || fetchedRoles.find((role) => role.name === 'Viewer')
+          || fetchedRoles[0];
+        if (activeRole) {
+          setPermissionRole(activeRole.name);
+          setPermissions(toPermissions(activeRole));
+        }
       } else {
-        const selectedRole = fetchedRoles.find((role) => role.name === permissionRole);
-        if (selectedRole) setPermissions(toPermissions(selectedRole));
+        setRoleList([]);
+        setError(rolesResult.reason.response?.data?.message || 'Unable to load roles.');
       }
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Unable to load roles and activity.');
+      if (activityResult.status === 'fulfilled') {
+        setActivityRows(activityResult.value.data.activity);
+      } else {
+        setError(activityResult.reason.response?.data?.message || 'Unable to load activity logs.');
+      }
+    } finally {
+      setRolesLoading(false);
     }
   }, [permissionRole]);
 
@@ -152,6 +168,17 @@ export default function Users() {
   const activeCount = activeUsers;
   const inactiveCount = inactiveUsers;
   const defaultRole = roleList.find((role) => role.name === 'Viewer')?.name || '';
+
+  useEffect(() => {
+    if (
+      modal === 'user' &&
+      !selectedUser &&
+      defaultRole &&
+      !roleList.some((role) => role.name === newUser.role)
+    ) {
+      setNewUser((current) => ({ ...current, role: defaultRole }));
+    }
+  }, [modal, selectedUser, defaultRole, roleList, newUser.role]);
 
   const notify = (message) => { setNotice(message); window.setTimeout(() => setNotice(''), 2600); };
   const requestError = (err) => err.response?.data?.message || 'The request could not be completed.';
@@ -193,15 +220,49 @@ export default function Users() {
       notify('User removed');
     } catch (err) { setError(requestError(err)); }
   };
-  const addRole = async (e) => {
+  const saveRole = async (e) => {
     e.preventDefault();
+    setError('');
     try {
-      await usersAPI.createRole({ ...newRole, permissions: [] });
+      if (selectedRole) {
+        await usersAPI.updateRole(selectedRole._id, newRole);
+      } else {
+        await usersAPI.createRole({ ...newRole, permissions: [] });
+      }
       setNewRole({ name: '', desc: '' });
+      setSelectedRole(null);
       setModal('');
-      await loadRolesAndActivity();
-      notify('New role created');
+      await Promise.all([loadRolesAndActivity(), loadUsers()]);
+      notify(selectedRole ? 'Role updated' : 'New role created');
     } catch (err) { setError(requestError(err)); }
+  };
+  const openNewRole = () => {
+    setSelectedRole(null);
+    setNewRole({ name: '', desc: '' });
+    setError('');
+    setModal('role');
+  };
+  const openEditRole = (role) => {
+    setSelectedRole(role);
+    setNewRole({ name: role.name, desc: role.desc || '' });
+    setError('');
+    setModal('role');
+  };
+  const removeRole = async () => {
+    if (!roleToDelete) return;
+    setDeletingRole(true);
+    setError('');
+    try {
+      await usersAPI.deleteRole(roleToDelete._id);
+      setRoleToDelete(null);
+      await loadRolesAndActivity();
+      notify('Role deleted');
+    } catch (err) {
+      setError(requestError(err));
+      setRoleToDelete(null);
+    } finally {
+      setDeletingRole(false);
+    }
   };
   const togglePermission = (module, index) => setPermissions(prev => ({ ...prev, [module]: prev[module].map((v, i) => i === index ? !v : v) }));
   const savePermissions = async () => {
@@ -272,7 +333,7 @@ export default function Users() {
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[210px] flex-1 xl:w-64 xl:flex-none"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder="Search users by name, email or role..." className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-xs outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-50"/></div>
                 <div className="relative"><button onClick={() => setShowFilter(v => !v)} className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm text-slate-600 hover:border-violet-300 hover:text-violet-700"><Filter size={16}/><span className="hidden sm:inline">Filter</span></button>{showFilter && <div className="absolute right-0 z-20 mt-2 w-40 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">{['All','Active','Inactive'].map(s => <button key={s} onClick={() => { setStatusFilter(s); setPage(1); setShowFilter(false); }} className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${statusFilter === s ? 'bg-violet-50 font-semibold text-violet-700' : 'text-slate-600 hover:bg-slate-50'}`}>{s} users</button>)}</div>}</div>
-                <button onClick={() => { setSelectedUser(null); setNewUser({ name: '', email: '', password: '', role: defaultRole, department: 'Operations' }); setError(''); setModal('user'); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 px-4 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:-translate-y-0.5 hover:shadow-lg"><Plus size={17}/>Add User</button>
+                <button disabled={rolesLoading || !roleList.length} onClick={() => { setSelectedUser(null); setNewUser({ name: '', email: '', password: '', role: defaultRole, department: 'Operations' }); setError(''); setModal('user'); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 px-4 text-sm font-semibold text-white shadow-md shadow-violet-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"><Plus size={17}/>{rolesLoading ? 'Loading roles...' : 'Add User'}</button>
               </div>
             </div>
             <div className="overflow-x-auto rounded-xl border border-slate-100">
@@ -295,7 +356,7 @@ export default function Users() {
             <div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>Showing {totalUsers ? (page - 1) * 20 + 1 : 0}–{Math.min(page * 20, totalUsers)} of {totalUsers} users</span><div className="flex items-center gap-2"><button onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Previous</button><span>Page {page} of {pageCount}</span><button onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={page >= pageCount} className="rounded-lg border border-slate-200 px-3 py-1.5 disabled:opacity-40">Next</button></div></div>
           </section>
           <aside className="space-y-5">
-            <div className="rounded-2xl border border-violet-100 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,.04)]"><h3 className="mb-3 flex items-center gap-2 font-bold text-slate-900"><span className="rounded-lg bg-violet-100 p-1.5 text-violet-700"><Activity size={16}/></span>Quick Actions</h3><div className="space-y-2"><QuickAction icon={Plus} label="Create New Role" onClick={() => setModal('role')}/><QuickAction icon={ShieldCheck} label="Assign Permissions" onClick={() => setActiveTab('Permissions')}/><QuickAction icon={Mail} label="Invite User" onClick={() => { setSelectedUser(null); setNewUser({ name: '', email: '', password: '', role: defaultRole, department: 'Operations' }); setError(''); setModal('user'); }}/></div></div>
+            <div className="rounded-2xl border border-violet-100 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,.04)]"><h3 className="mb-3 flex items-center gap-2 font-bold text-slate-900"><span className="rounded-lg bg-violet-100 p-1.5 text-violet-700"><Activity size={16}/></span>Quick Actions</h3><div className="space-y-2"><QuickAction icon={Plus} label="Create New Role" onClick={openNewRole}/><QuickAction icon={ShieldCheck} label="Assign Permissions" onClick={() => setActiveTab('Permissions')}/><QuickAction icon={Mail} label="Invite User" onClick={() => { setSelectedUser(null); setNewUser({ name: '', email: '', password: '', role: defaultRole, department: 'Operations' }); setError(''); setModal('user'); }}/></div></div>
             <div className="rounded-2xl border border-violet-100 bg-white p-4 shadow-[0_8px_28px_rgba(15,23,42,.04)]"><h3 className="mb-4 font-bold text-slate-900">Role Overview</h3><div className="flex items-center gap-3"><div className="relative h-32 w-32 shrink-0 rounded-full" style={{ background: 'conic-gradient(#a855f7 0 14.28%, #60a5fa 14.28% 28.56%, #f59e0b 28.56% 42.84%, #f472b6 42.84% 57.12%, #2dd4bf 57.12% 71.4%, #34d399 71.4% 85.68%, #a1a1aa 85.68% 100%)' }}><div className="absolute inset-5 flex flex-col items-center justify-center rounded-full bg-white"><span className="text-2xl font-extrabold text-slate-900">{roleList.length}</span><span className="text-[11px] text-slate-500">Roles</span></div></div><div className="min-w-0 flex-1 space-y-2">{roleList.slice(0, 7).map((r, i) => <div key={r._id} className="flex items-center justify-between gap-2 text-[11px]"><span className="flex min-w-0 items-center gap-2 truncate text-slate-600"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ['#a855f7','#60a5fa','#f59e0b','#f472b6','#2dd4bf','#34d399','#a1a1aa'][i % 7] }}/>{r.name}</span><b className="text-slate-800">{r.users}</b></div>)}</div></div></div>
             <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 to-[#20204e] p-4 text-white"><div className="flex items-center gap-2 text-violet-200"><Lock size={17}/><span className="text-xs font-semibold uppercase tracking-wider">Security tip</span></div><p className="mt-2 text-sm font-semibold">Give every team member only the access they need.</p><p className="mt-1 text-xs leading-5 text-slate-300">Review permissions regularly to keep inventory operations secure.</p></div>
           </aside>
@@ -304,8 +365,9 @@ export default function Users() {
 
       {activeTab === 'Roles' && (
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-lg font-bold text-slate-900">Roles & Responsibilities</h2><p className="mt-1 text-sm text-slate-500">Create role profiles that match your inventory team's responsibilities.</p></div><button onClick={() => setModal('role')} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"><Plus size={17}/>Create New Role</button></div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{roleList.map((role, i) => <div key={role._id} className="rounded-2xl border border-slate-200 p-4 transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg"><div className="flex items-start justify-between"><div className={`rounded-xl p-3 ${colorMap[roleColors[i % roleColors.length]]}`}><ShieldCheck size={21}/></div><button onClick={() => { setPermissionRole(role.name); setPermissions(toPermissions(role)); setActiveTab('Permissions'); }} className="rounded-lg p-2 text-slate-400 hover:bg-violet-50 hover:text-violet-700"><Pencil size={15}/></button></div><h3 className="mt-4 font-bold text-slate-900">{role.name}</h3><p className="mt-1 min-h-[40px] text-xs leading-5 text-slate-500">{role.desc}</p><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">Assigned users</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{role.users}</span></div></div>)}</div>
+          <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h2 className="text-lg font-bold text-slate-900">Roles & Responsibilities</h2><p className="mt-1 text-sm text-slate-500">Create role profiles that match your inventory team's responsibilities.</p></div><button onClick={openNewRole} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700"><Plus size={17}/>Create New Role</button></div>
+          {roleList.length === 0 && !rolesLoading && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No roles are available. Refresh the page or check your administrator access.</p>}
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{roleList.map((role, i) => <div key={role._id} className="rounded-2xl border border-slate-200 p-4 transition hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg"><div className="flex items-start justify-between"><div className={`rounded-xl p-3 ${colorMap[roleColors[i % roleColors.length]]}`}><ShieldCheck size={21}/></div><div className="flex gap-1"><button title="Edit permissions" onClick={() => { setPermissionRole(role.name); setPermissions(toPermissions(role)); setActiveTab('Permissions'); }} className="rounded-lg p-2 text-slate-400 hover:bg-violet-50 hover:text-violet-700"><ShieldCheck size={15}/></button><button title="Edit role" onClick={() => openEditRole(role)} className="rounded-lg p-2 text-slate-400 hover:bg-violet-50 hover:text-violet-700"><Pencil size={15}/></button>{!role.isSystem && <button title="Delete role" onClick={() => setRoleToDelete(role)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15}/></button>}</div></div><h3 className="mt-4 font-bold text-slate-900">{role.name}</h3><p className="mt-1 min-h-[40px] text-xs leading-5 text-slate-500">{role.desc}</p><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-xs text-slate-500">Assigned users</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">{role.users}</span></div></div>)}</div>
         </section>
       )}
 
@@ -324,8 +386,16 @@ export default function Users() {
 
       <AnimatePresence>{notice && <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="fixed bottom-6 right-6 z-[60] flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl"><CheckCircle size={17} className="text-emerald-400"/>{notice}</motion.div>}</AnimatePresence>
 
-      {modal === 'user' && <Modal title={selectedUser ? 'Edit User' : 'Add New User'} subtitle="Set up the user's profile and inventory access." onClose={() => { setModal(''); setSelectedUser(null); setError(''); }}><form onSubmit={saveUser} className="space-y-4 p-6">{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<FormField label="Full name"><input required value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} placeholder="Enter full name" className="modal-input"/></FormField><FormField label="Email address"><input required type="email" value={newUser.email} onChange={e => setNewUser({ ...newUser, email: e.target.value })} placeholder="name@company.com" className="modal-input"/></FormField><FormField label={selectedUser ? 'New password (optional)' : 'Temporary password'}><input required={!selectedUser} type="password" minLength="6" value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} autoComplete="new-password" className="modal-input" placeholder={selectedUser ? 'Leave blank to keep current password' : 'At least 6 characters'}/></FormField><div className="grid gap-4 sm:grid-cols-2"><FormField label="Assign role"><select required value={newUser.role} onChange={e => setNewUser({ ...newUser, role: e.target.value })} className="modal-input">{roleList.map(r => <option key={r._id} value={r.name}>{r.name}</option>)}</select></FormField><FormField label="Department"><select value={newUser.department} onChange={e => setNewUser({ ...newUser, department: e.target.value })} className="modal-input">{['Management','Inventory','Procurement','Sales','Warehouse','Finance','Operations'].map(d => <option key={d}>{d}</option>)}</select></FormField></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setModal('')} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600">Cancel</button><button type="submit" disabled={!roleList.length} className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50">{selectedUser ? 'Save Changes' : 'Add User'}</button></div></form></Modal>}
-      {modal === 'role' && <Modal title="Create New Role" subtitle="Define a role for a specific inventory responsibility." onClose={() => setModal('')}><form onSubmit={addRole} className="space-y-4 p-6">{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<FormField label="Role name"><input required value={newRole.name} onChange={e => setNewRole({ ...newRole, name: e.target.value })} placeholder="e.g. Stock Supervisor" className="modal-input"/></FormField><FormField label="Description"><textarea rows="3" value={newRole.desc} onChange={e => setNewRole({ ...newRole, desc: e.target.value })} placeholder="Describe what this role is responsible for..." className="modal-input resize-none"/></FormField><div className="rounded-xl bg-violet-50 p-3 text-xs leading-5 text-violet-800"><KeyRound size={15} className="mb-1"/>You can configure module permissions for this role in the Permissions tab after creating it.</div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setModal('')} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600">Cancel</button><button type="submit" className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700">Create Role</button></div></form></Modal>}
+      {modal === 'user' && <Modal title={selectedUser ? 'Edit User' : 'Add New User'} subtitle="Set up the user's profile and inventory access." onClose={() => { setModal(''); setSelectedUser(null); setError(''); }}><form onSubmit={saveUser} className="space-y-4 p-6">{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<FormField label="Full name"><input required value={newUser.name} onChange={e => setNewUser({ ...newUser, name: e.target.value })} placeholder="Enter full name" className="modal-input"/></FormField><FormField label="Email address"><input required type="email" value={newUser.email} onChange={e => setNewUser({ ...newUser, email: e.target.value })} placeholder="name@company.com" className="modal-input"/></FormField><FormField label={selectedUser ? 'New password (optional)' : 'Temporary password'}><input required={!selectedUser} type="password" minLength="6" value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} autoComplete="new-password" className="modal-input" placeholder={selectedUser ? 'Leave blank to keep current password' : 'At least 6 characters'}/></FormField><div className="grid gap-4 sm:grid-cols-2"><FormField label="Assign role"><select required disabled={rolesLoading || !roleList.length} value={roleList.some((role) => role.name === newUser.role) ? newUser.role : ''} onChange={e => setNewUser({ ...newUser, role: e.target.value })} className="modal-input disabled:cursor-wait disabled:bg-slate-100"><option value="">{rolesLoading ? 'Loading roles...' : 'Choose a role'}</option>{roleList.map(r => <option key={r._id} value={r.name}>{r.name}</option>)}</select></FormField><FormField label="Department"><select value={newUser.department} onChange={e => setNewUser({ ...newUser, department: e.target.value })} className="modal-input">{['Management','Inventory','Procurement','Sales','Warehouse','Finance','Operations'].map(d => <option key={d}>{d}</option>)}</select></FormField></div><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setModal('')} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600">Cancel</button><button type="submit" disabled={rolesLoading || !roleList.length} className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50">{selectedUser ? 'Save Changes' : 'Add User'}</button></div></form></Modal>}
+      {modal === 'role' && <Modal title={selectedRole ? 'Edit Role' : 'Create New Role'} subtitle="Define a role for a specific inventory responsibility." onClose={() => { setModal(''); setSelectedRole(null); setError(''); }}><form onSubmit={saveRole} className="space-y-4 p-6">{error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}<FormField label="Role name"><input required disabled={selectedRole?.isSystem} value={newRole.name} onChange={e => setNewRole({ ...newRole, name: e.target.value })} placeholder="e.g. Stock Supervisor" className="modal-input disabled:bg-slate-100"/></FormField><FormField label="Description"><textarea rows="3" value={newRole.desc} onChange={e => setNewRole({ ...newRole, desc: e.target.value })} placeholder="Describe what this role is responsible for..." className="modal-input resize-none"/></FormField>{!selectedRole && <div className="rounded-xl bg-violet-50 p-3 text-xs leading-5 text-violet-800"><KeyRound size={15} className="mb-1"/>You can configure module permissions for this role in the Permissions tab after creating it.</div>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setModal('')} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600">Cancel</button><button type="submit" className="rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700">{selectedRole ? 'Save Changes' : 'Create Role'}</button></div></form></Modal>}
+      <ConfirmDialog
+        open={Boolean(roleToDelete)}
+        title="Delete role?"
+        message={roleToDelete ? `Delete "${roleToDelete.name}"? Roles assigned to users cannot be deleted.` : ''}
+        onConfirm={removeRole}
+        onCancel={() => setRoleToDelete(null)}
+        loading={deletingRole}
+      />
     </div>
   );
 }

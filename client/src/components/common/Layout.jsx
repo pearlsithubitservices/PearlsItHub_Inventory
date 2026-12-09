@@ -111,24 +111,28 @@ const navItems = [
         path: "/dashboard",
         icon: LayoutDashboard,
         label: "Dashboard",
+        module: "Dashboard",
       },
 
       {
         path: "/products",
         icon: Package,
         label: "Product Management",
+        module: "Product Management",
       },
 
       {
         path: "/stock",
         icon: Warehouse,
         label: "Stock Management",
+        module: "Stock Management",
       },
 
       {
         path: "/product-history",
         icon: History,
         label: "Product Movement History",
+        module: "Stock Management",
         children: [
           { path: "/product-history?tab=all", label: "All Movements" },
           { path: "/product-history?tab=stock-in", label: "Stock In" },
@@ -143,12 +147,14 @@ const navItems = [
         path: "/purchase-orders",
         icon: ShoppingCart,
         label: "Purchase Orders",
+        module: "Purchase Orders",
       },
 
       {
         path: "/inventory-maintenance",
         icon: Wrench,
         label: "Inventory Maintenance",
+        module: "Inventory Maintenance",
         children: [
           {
             path: "/inventory-maintenance?tab=cycle-count",
@@ -165,36 +171,42 @@ const navItems = [
         path: "/warranty",
         icon: ShieldCheck,
         label: "Warranty Tracking",
+        module: "Product Management",
       },
 
       {
         path: "/vendors",
         icon: Building2,
         label: "Vendors & Procurement",
+        module: "Vendors & Procurement",
       },
 
       {
         path: "/audit",
         icon: FileSearch,
         label: "Inventory Audit",
+        module: "Inventory Audit",
       },
 
       {
         path: "/reports",
         icon: BarChart3,
         label: "Reports & Analytics",
+        module: "Reports & Analytics",
       },
 
       {
         path: "/notifications",
         icon: Bell,
         label: "Notifications & Alerts",
+        module: "Dashboard",
       },
 
       {
         path: "/users",
         icon: Users,
         label: "User & Role Management",
+        module: "User & Role Management",
       },
     ],
   },
@@ -204,6 +216,16 @@ function LayoutContent() {
   const { logout, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const isAdministrator = ["Admin", "Administrator"].includes(user?.role);
+  const canViewModule = (module) =>
+    module === "User & Role Management"
+      ? isAdministrator
+      : isAdministrator ||
+        user?.permissions?.some(
+          (permission) =>
+            permission.module === module &&
+            permission.actions?.includes("View"),
+        );
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const displayName = user?.name?.trim() || "User";
@@ -251,7 +273,6 @@ function LayoutContent() {
   const isActive = (path) => location.pathname === path;
 
   const sidebarWidth = sidebarCollapsed ? 72 : 240;
-
   return (
     <div
       className="flex h-screen overflow-hidden"
@@ -315,7 +336,7 @@ function LayoutContent() {
               </AnimatePresence>
 
               <div className="space-y-0.5">
-                {group.items.map((item, index) => {
+                {group.items.filter((item) => canViewModule(item.module)).map((item, index) => {
                   const Icon = item.icon;
                   const active = isActive(item.path);
 

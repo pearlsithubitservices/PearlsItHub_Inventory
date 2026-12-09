@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 const { protect } = require("../../middleware/auth");
+const { authorizeModule } = require("../../middleware/authorize");
 
 const {
   upload,
@@ -12,7 +13,7 @@ const {
   deleteImage,
 } = require("../../controller/Upload/upload");
 
-router.use(protect);
+router.use(protect, authorizeModule("Product Management"));
 
 router.post("/single", (req, res, next) => {
   upload.single("image")(req, res, (err) => {

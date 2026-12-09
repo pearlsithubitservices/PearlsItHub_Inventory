@@ -1,6 +1,8 @@
 
 const express = require('express');
 const router = express.Router();
+const { protect } = require("../../middleware/auth");
+const { authorizeModule } = require("../../middleware/authorize");
 
 const {
   createProduct,
@@ -10,6 +12,8 @@ const {
   updateProduct,
   deleteProduct
 } = require("../../controller/Products/product");
+
+router.use(protect, authorizeModule("Product Management"));
 
 // Create Product
 router.post('/', createProduct);

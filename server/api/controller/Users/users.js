@@ -15,6 +15,9 @@ const defaultRoles = [
   ["Warehouse Staff", "Perform assigned stock-in, stock-out and transfer tasks."],
   ["Accountant", "View financial reports, invoices and transaction summaries."],
   ["Viewer", "Read-only access to permitted inventory information."],
+  ["Billing Executive", "Billing role; configure module access in role permissions."],
+  ["Inventory Executive", "Inventory role; configure module access in role permissions."],
+  ["Other Employee", "Employee role; configure module access in role permissions."],
   ["Admin", "Administrator access for existing accounts."],
   ["Manager", "Manager access for existing accounts."],
   ["Staff", "Standard staff access for existing accounts."],
@@ -22,9 +25,52 @@ const defaultRoles = [
 const modules = [
   "Dashboard", "Product Management", "Stock Management", "Purchase Orders",
   "Vendors & Procurement", "Inventory Maintenance", "Inventory Audit",
-  "Reports & Analytics", "User & Role Management",
+  "Customer & Order Management", "Reports & Analytics", "User & Role Management",
 ];
 const actions = ["View", "Create", "Edit", "Delete", "Approve", "Export"];
+
+const permissionsForRole = (roleName) => {
+  const writeModules = {
+    "Inventory Manager": ["Product Management", "Stock Management", "Inventory Maintenance", "Inventory Audit"],
+    Manager: ["Product Management", "Stock Management", "Inventory Maintenance", "Inventory Audit"],
+    "Purchase Executive": ["Purchase Orders", "Vendors & Procurement"],
+    "Sales Executive": ["Customer & Order Management"],
+    "Warehouse Staff": ["Stock Management", "Inventory Maintenance"],
+  };
+  const moduleWrites = writeModules[roleName] || [];
+
+  return modules.map((module) => {
+    if (
+      ["Billing Executive", "Inventory Executive", "Other Employee"].includes(roleName) &&
+      module !== "Dashboard"
+    ) {
+      return { module, actions: [] };
+    }
+
+    if (roleName === "Administrator" || roleName === "Admin") {
+      return { module, actions: [...actions] };
+    }
+    if (module === "User & Role Management") {
+      return { module, actions: [] };
+    }
+
+    const allowedActions = ["View"];
+    if (moduleWrites.includes(module)) {
+      allowedActions.push("Create", "Edit", "Delete");
+    }
+    if (
+      (module === "Purchase Orders" && roleName === "Purchase Executive") ||
+      (module === "Inventory Audit" && ["Inventory Manager", "Manager"].includes(roleName)) ||
+      (module === "Stock Management" && ["Inventory Manager", "Manager"].includes(roleName))
+    ) {
+      allowedActions.push("Approve");
+    }
+    if (roleName === "Accountant" && module === "Reports & Analytics") {
+      allowedActions.push("Export");
+    }
+    return { module, actions: allowedActions };
+  });
+};
 
 const recordActivity = (actor, action, target, type) =>
   UserActivity.create({ actor, action, target, type });
@@ -38,22 +84,26 @@ const ensureDefaultRoles = async () => {
           name,
           desc,
           isSystem: true,
-          permissions: modules.map((module, index) => ({
-            module,
-            actions: actions.filter((_, actionIndex) =>
-              name === "Administrator" || name === "Admin"
-                ? true
-                : name === "Inventory Manager" || name === "Manager"
-                  ? actionIndex < 4
-                  : actionIndex === 0 || (index === 7 && actionIndex === 5),
-            ),
-          })),
+          permissions: permissionsForRole(name),
         },
       },
       upsert: true,
     },
   }));
   await Role.bulkWrite(operations);
+  const customerOrderPermissions = defaultRoles.map(([name]) => ({
+    updateOne: {
+      filter: { name, "permissions.module": { $ne: "Customer & Order Management" } },
+      update: {
+        $push: {
+          permissions: permissionsForRole(name).find(
+            (permission) => permission.module === "Customer & Order Management",
+          ),
+        },
+      },
+    },
+  }));
+  await Role.bulkWrite(customerOrderPermissions);
 };
 
 const getUsers = async (req, res) => {
@@ -270,5 +320,5 @@ const getActivity = async (req, res) => {
 
 module.exports = {
   getUsers, createUser, updateUser, deleteUser, getRoles, createRole, updateRole,
-  deleteRole, getActivity,
+  deleteRole, getActivity, ensureDefaultRoles,
 };
