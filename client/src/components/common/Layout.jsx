@@ -19,6 +19,7 @@ import {
   Globe,
   Menu,
   ChevronDown,
+  Receipt,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -30,6 +31,10 @@ const pageMeta = {
   "/executive/inventory-executive-dashboard": {
    title: "Inventory Executive Dashboard",
    subtitle: "Your daily inventory operations, stock updates and assigned tasks.",
+  },
+  "/executive/billing": {
+  title: "Billing Executive Dashboard",
+  subtitle: "Your billing summary, sales performance and daily tasks.",
   },
   "/products": {
     title: "Product Management",
@@ -119,6 +124,11 @@ const navItems = [
         path: "/executive//inventory-executive-dashboard",
         icon: Warehouse,
         label: "Inventory Executive Dashboard",
+      },
+      {
+      path: "/executive/billing",
+      icon: Receipt,
+      label: "Billing Executive Dashboard",
       },
       {
         path: "/products",

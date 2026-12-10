@@ -30,6 +30,14 @@ import UsersPage from './pages/user_management/Users';
 import Layout from './components/common/Layout';
 import { FileQuestion } from 'lucide-react';
 import InventoryExecutiveDashboard from "./pages/dashboards/InventoryExecutiveDashboard";
+import BillingExecutiveDashboard from "./pages/dashboards/BillingExecutiveDashboard";
+import NewBill from "./pages/billing/NewBill";
+import BillsList from "./pages/billing/BillsList";
+import BillDetails from "./pages/billing/BillDetails";
+import Returns from "./pages/billing/Returns";
+import Payments from "./pages/billing/Payments";
+import BillingCustomers from "./pages/billing/Customers";
+import ScanAndBill from "./pages/billing/ScanAndBill";
 const Placeholder = ({ title, description, icon: Icon }) => (
   <motion.div
     initial={{ opacity: 0, y: 20 }}
@@ -97,6 +105,14 @@ export default function App() {
 
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="executive/inventory-executive-dashboard" element={<InventoryExecutiveDashboard />}/>
+          <Route path="executive/billing" element={<BillingExecutiveDashboard />}/>
+          <Route path="billing/new" element={<NewBill />} />
+          <Route path="billing/bills" element={<BillsList />} />
+          <Route path="billing/bills/:id" element={<BillDetails />} />
+          <Route path="billing/returns" element={<Returns />} />
+          <Route path="billing/payments" element={<Payments />} />
+          <Route path="billing/customers" element={<BillingCustomers />} />
+          <Route path="billing/scan" element={<ScanAndBill />} />
           <Route path="products" element={<Products />} />
           <Route path="stock" element={<Stock />} />
 
