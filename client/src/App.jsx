@@ -2,19 +2,18 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "./context/AuthContext";
+import { FileQuestion } from "lucide-react";
 
+// Authentication
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+
+// Dashboard and Layout
+import Dashboard from "./pages/Dashboard";
+import Layout from "./components/common/Layout";
+
+// Product Management
 import Products from "./pages/product_management/Products";
-import Stock from "./pages/stock_management/Stock";
-import WarehouseManagement from "./pages/warehouse_management/WarehouseManagement";
-
-import PurchaseOrders from "./pages/purchase_management/PurchaseOrders";
-import AddOrder from "./pages/purchase_management/AddOrder";
-
-import Vendors from "./pages/vendor_management/Vendors";
-import Suppliers from "./pages/vendor_management/Suppliers";
-import Customers from "./pages/customer_management/Customers";
-import Orders from "./pages/order_management/Orders";
-
 import ProductHistory from "./pages/product_management/ProductHistory";
 import StockInForm from "./pages/product_management/StockInForm";
 import StockOutForm from "./pages/product_management/StockOutForm";
@@ -25,15 +24,26 @@ import ManualAdjustmentForm from "./pages/product_management/ManualAdjustmentFor
 import PhysicalAuditForm from "./pages/product_management/PhysicalAuditForm";
 import Warranty from "./pages/product_management/Warranty";
 
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import Dashboard from "./pages/Dashboard";
+// Stock and Warehouse
+import Stock from "./pages/stock_management/Stock";
+import WarehouseManagement from "./pages/warehouse_management/WarehouseManagement";
 
-import Layout from "./components/common/Layout";
+// Purchase Management
+import PurchaseOrders from "./pages/purchase_management/PurchaseOrders";
+import AddOrder from "./pages/purchase_management/AddOrder";
 
-import { FileQuestion } from "lucide-react";
+// Vendor and Customer Management
+import Vendors from "./pages/vendor_management/Vendors";
+import Suppliers from "./pages/vendor_management/Suppliers";
+import Customers from "./pages/customer_management/Customers";
+import Orders from "./pages/order_management/Orders";
 
-// Inventory Audit Pages
+// Inventory Maintenance
+import InventoryMaintenance from "./pages/inventory_management/InventoryMaintenance";
+import CycleCount from "./pages/inventory_management/CycleCount";
+import StockCount from "./pages/inventory_management/StockCount";
+
+// Inventory Audit
 import InventoryAudit from "./pages/inventory_audit/InventoryAudit";
 import AuditList from "./pages/inventory_audit/AuditList";
 import CreateAudit from "./pages/inventory_audit/CreateAudit";
@@ -42,6 +52,10 @@ import AuditReconciliation from "./pages/inventory_audit/AuditReconciliation";
 import AuditApproval from "./pages/inventory_audit/AuditApproval";
 import AuditReports from "./pages/inventory_audit/AuditReports";
 import AuditSettings from "./pages/inventory_audit/AuditSettings";
+
+// Reports and Users
+import Reports from "./pages/reports/Reports";
+import UsersPage from "./pages/user_management/Users";
 
 // Placeholder Component
 const Placeholder = ({ title, description, icon: Icon }) => (
@@ -108,7 +122,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Protected Application Layout */}
+        {/* Protected Application */}
         <Route
           path="/"
           element={
@@ -117,12 +131,9 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          {/* Dashboard */}
-          <Route
-            index
-            element={<Navigate to="/dashboard" replace />}
-          />
+          <Route index element={<Navigate to="/dashboard" replace />} />
 
+          {/* Dashboard */}
           <Route path="dashboard" element={<Dashboard />} />
 
           {/* Product Management */}
@@ -130,148 +141,62 @@ export default function App() {
 
           {/* Stock Management */}
           <Route path="stock" element={<Stock />} />
-
-          {/* Warehouse Management */}
-          <Route
-            path="warehouses"
-            element={<WarehouseManagement />}
-          />
+          <Route path="warehouses" element={<WarehouseManagement />} />
 
           {/* Product Movement History */}
-          <Route
-            path="product-history"
-            element={<ProductHistory />}
-          />
-
-          <Route
-            path="product-history/:id"
-            element={<ProductHistory />}
-          />
+          <Route path="product-history" element={<ProductHistory />} />
+          <Route path="product-history/:id" element={<ProductHistory />} />
 
           {/* Stock Transactions */}
-          <Route
-            path="stock-in/new"
-            element={<StockInForm />}
-          />
-
-          <Route
-            path="stock-out/new"
-            element={<StockOutForm />}
-          />
-
-          <Route
-            path="stock-transfer/new"
-            element={<StockTransferForm />}
-          />
-
-          <Route
-            path="customer-return/new"
-            element={<CustomerReturnForm />}
-          />
-
-          <Route
-            path="supplier-return/new"
-            element={<SupplierReturnForm />}
-          />
-
-          <Route
-            path="manual-adjustment/new"
-            element={<ManualAdjustmentForm />}
-          />
-
-          <Route
-            path="physical-audit/new"
-            element={<PhysicalAuditForm />}
-          />
+          <Route path="stock-in/new" element={<StockInForm />} />
+          <Route path="stock-out/new" element={<StockOutForm />} />
+          <Route path="stock-transfer/new" element={<StockTransferForm />} />
+          <Route path="customer-return/new" element={<CustomerReturnForm />} />
+          <Route path="supplier-return/new" element={<SupplierReturnForm />} />
+          <Route path="manual-adjustment/new" element={<ManualAdjustmentForm />} />
+          <Route path="physical-audit/new" element={<PhysicalAuditForm />} />
 
           {/* Purchase Management */}
-          <Route
-            path="purchase-orders"
-            element={<PurchaseOrders />}
-          />
-
-          <Route
-            path="add-order"
-            element={<AddOrder />}
-          />
+          <Route path="purchase-orders" element={<PurchaseOrders />} />
+          <Route path="add-order" element={<AddOrder />} />
 
           {/* Vendor Management */}
           <Route path="vendors" element={<Vendors />} />
           <Route path="suppliers" element={<Suppliers />} />
 
-          {/* Customer Management */}
+          {/* Customer and Order Management */}
           <Route path="customers" element={<Customers />} />
-
-          {/* Order Management */}
           <Route path="orders" element={<Orders />} />
 
           {/* Inventory Maintenance */}
           <Route
             path="inventory-maintenance"
-            element={
-              <Placeholder
-                title="Inventory Maintenance"
-                description="Stock counts, cycle counts, and inventory adjustments."
-                icon={FileQuestion}
-              />
-            }
+            element={<InventoryMaintenance />}
+          />
+          <Route
+            path="inventory-maintenance/cycle-count"
+            element={<CycleCount />}
+          />
+          <Route
+            path="inventory-maintenance/stock-count"
+            element={<StockCount />}
           />
 
-          {/* Warranty Tracking */}
+          {/* Warranty */}
           <Route path="warranty" element={<Warranty />} />
 
-          {/* Inventory Audit Module */}
-          <Route
-            path="audit"
-            element={<InventoryAudit />}
-          />
+          {/* Inventory Audit */}
+          <Route path="audit" element={<InventoryAudit />} />
+          <Route path="audit/list" element={<AuditList />} />
+          <Route path="audit/create" element={<CreateAudit />} />
+          <Route path="audit/reconciliation" element={<AuditReconciliation />} />
+          <Route path="audit/approval" element={<AuditApproval />} />
+          <Route path="audit/reports" element={<AuditReports />} />
+          <Route path="audit/settings" element={<AuditSettings />} />
+          <Route path="audit/:id" element={<AuditDetails />} />
 
-          <Route
-            path="audit/list"
-            element={<AuditList />}
-          />
-
-          <Route
-            path="audit/create"
-            element={<CreateAudit />}
-          />
-
-          <Route
-            path="audit/reconciliation"
-            element={<AuditReconciliation />}
-          />
-
-          <Route
-            path="audit/approval"
-            element={<AuditApproval />}
-          />
-
-          <Route
-            path="audit/reports"
-            element={<AuditReports />}
-          />
-
-          <Route
-            path="audit/settings"
-            element={<AuditSettings />}
-          />
-
-          <Route
-            path="audit/:id"
-            element={<AuditDetails />}
-          />
-
-          {/* Reports & Analytics */}
-          <Route
-            path="reports"
-            element={
-              <Placeholder
-                title="Reports & Analytics"
-                description="Advanced reporting, business intelligence, and custom dashboards."
-                icon={FileQuestion}
-              />
-            }
-          />
+          {/* Reports */}
+          <Route path="reports" element={<Reports />} />
 
           {/* Notifications */}
           <Route
@@ -286,23 +211,11 @@ export default function App() {
           />
 
           {/* User Management */}
-          <Route
-            path="users"
-            element={
-              <Placeholder
-                title="User & Role Management"
-                description="Manage users, roles, permissions, and access control."
-                icon={FileQuestion}
-              />
-            }
-          />
+          <Route path="users" element={<UsersPage />} />
         </Route>
 
         {/* Unknown Routes */}
-        <Route
-          path="*"
-          element={<Navigate to="/dashboard" replace />}
-        />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </AnimatePresence>
   );
