@@ -23,14 +23,11 @@ import {
 import AddProductForm from "../../components/product_management/AddProductForm";
 import ProductDetailView from "../../components/product_management/ProductDetailView";
 import EditProductView from "../../components/product_management/EditProductView";
+import { productAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
 const ITEMS_PER_PAGE = 10;
-import { API_URL as API_BASE } from "../../api/config";
-
-const API_URL = `${API_BASE}/products`;
-
 const Field = ({ label, required, children }) => (
   <div>
     <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -169,8 +166,6 @@ export default function Products() {
   const [view, setView] = useState("list");
   const [selectedProduct, setSelectedProduct] = useState(null);
 
-  const getToken = () => localStorage.getItem("token");
-
   const fetchProducts = useCallback(async () => {
     try {
       const params = new URLSearchParams();
@@ -187,14 +182,7 @@ export default function Products() {
       if (stockStatusFilter !== "All Status")
         params.append("stockStatus", stockStatusFilter);
 
-      const token = getToken();
-      const res = await fetch(`${API_URL}?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await productAPI.getAll(params);
       if (data.success) {
         setProducts(data.products || []);
         setTotalPages(data.pages || 1);

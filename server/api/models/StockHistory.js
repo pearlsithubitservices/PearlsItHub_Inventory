@@ -39,5 +39,6 @@ const stockHistorySchema = new mongoose.Schema(
 // Index for faster queries
 stockHistorySchema.index({ product: 1, createdAt: -1 });
 stockHistorySchema.index({ warehouse: 1, createdAt: -1 });
+stockHistorySchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model("StockHistory", stockHistorySchema);

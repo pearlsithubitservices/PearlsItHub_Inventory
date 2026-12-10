@@ -5,15 +5,37 @@ const StockHistory = require("../../models/StockHistory");
 
 const getPurchases = async (req, res) => {
   try {
-    const { status, supplier, warehouse, page = 1, limit = 10 } = req.query;
+    const {
+      status,
+      supplier,
+      warehouse,
+      search,
+      dateFrom,
+      dateTo,
+      page = 1,
+      limit = 10
+    } = req.query;
     let query = {};
 
     if (status) query.status = status;
     if (supplier) query.supplier = supplier;
     if (warehouse) query.warehouse = warehouse;
+    if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query.purchaseOrderNumber = { $regex: escapedSearch, $options: 'i' };
+    }
+    if (dateFrom || dateTo) {
+      query.orderDate = {};
+      if (dateFrom) query.orderDate.$gte = new Date(dateFrom);
+      if (dateTo) {
+        const endDate = new Date(dateTo);
+        endDate.setDate(endDate.getDate() + 1);
+        query.orderDate.$lt = endDate;
+      }
+    }
 
-    const pageNum = Math.max(1, parseInt(page));
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
     const total = await Purchase.countDocuments(query);
@@ -103,7 +125,7 @@ const receivePurchase = async (req, res) => {
       return res.status(404).json({ message: 'Purchase not found' });
     }
 
-   if (purchase.status === 'Cancelled') {
+    if (String(purchase.status).toLowerCase() === 'cancelled') {
       return res.status(400).json({ message: 'Cannot receive cancelled purchase' });
     }
 

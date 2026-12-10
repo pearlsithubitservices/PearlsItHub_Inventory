@@ -22,7 +22,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isAuthRequest = ['/auth/login', '/auth/register'].includes(
+      error.config?.url
+    );
+    if (error.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
@@ -38,9 +41,22 @@ export const authAPI = {
   updateProfile: (data) => api.put('/auth/profile', data),
 };
 
+export const usersAPI = {
+  getAll: (params) => api.get('/users', { params }),
+  create: (data) => api.post('/users', data),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  delete: (id) => api.delete(`/users/${id}`),
+  getRoles: () => api.get('/users/roles'),
+  createRole: (data) => api.post('/users/roles', data),
+  updateRole: (id, data) => api.put(`/users/roles/${id}`, data),
+  deleteRole: (id) => api.delete(`/users/roles/${id}`),
+  getActivity: () => api.get('/users/activity'),
+};
+
 export const productAPI = {
   getAll: (params) => api.get('/products', { params }),
   getById: (id) => api.get(`/products/${id}`),
+  getStock: (id) => api.get(`/products/${id}/stock`),
   create: (data) => api.post('/products', data),
   update: (id, data) => api.put(`/products/${id}`, data),
   delete: (id) => api.delete(`/products/${id}`),
@@ -70,18 +86,83 @@ export const supplierAPI = {
   delete: (id) => api.delete(`/suppliers/${id}`),
 };
 
+export const purchaseAPI = {
+  getAll: (params) => api.get('/purchases', { params }),
+  getById: (id) => api.get(`/purchases/${id}`),
+  create: (data) => api.post('/purchases', data),
+  update: (id, data) => api.put(`/purchases/${id}`, data),
+  receive: (id, data) => api.post(`/purchases/${id}/receive`, data),
+  delete: (id) => api.delete(`/purchases/${id}`),
+};
+
+export const warehouseAPI = {
+  getAll: (params) => api.get('/warehouses', { params }),
+  getById: (id) => api.get(`/warehouses/${id}`),
+  getStock: (id, params) => api.get(`/warehouses/${id}/stock`, { params }),
+  setProductStock: (warehouseId, productId, data) =>
+    api.put(`/warehouses/${warehouseId}/stock/${productId}`, data),
+  create: (data) => api.post('/warehouses', data),
+  update: (id, data) => api.put(`/warehouses/${id}`, data),
+  delete: (id) => api.delete(`/warehouses/${id}`),
+};
+
+export const stockEntryAPI = {
+  getAll: (params) => api.get('/stock-entries', { params }),
+  getById: (id) => api.get(`/stock-entries/${id}`),
+  create: (data) => api.post('/stock-entries', data),
+  delete: (id) => api.delete(`/stock-entries/${id}`),
+};
+
+export const stockHistoryAPI = {
+  getAll: (params) => api.get('/stock-history', { params }),
+  getByProduct: (productId, params) =>
+    api.get(`/stock-history/product/${productId}`, { params }),
+  createAdjustment: (data) => api.post('/stock-history', data),
+};
+
+export const inventoryMaintenanceAPI = {
+  getAdjustments: (params) => api.get('/inventory-maintenance/adjustments', { params }),
+  createAdjustment: (data) => api.post('/inventory-maintenance/adjustments', data),
+  getCounts: (params) => api.get('/inventory-maintenance/counts', { params }),
+  createCount: (data) => api.post('/inventory-maintenance/counts', data),
+  updateCount: (id, data) => api.put(`/inventory-maintenance/counts/${id}`, data),
+  deleteCount: (id) => api.delete(`/inventory-maintenance/counts/${id}`),
+};
+
+export const stockTransferAPI = {
+  getAll: (params) => api.get('/stock-transfers', { params }),
+  getById: (id) => api.get(`/stock-transfers/${id}`),
+  create: (data) => api.post('/stock-transfers', data),
+  update: (id, data) => api.put(`/stock-transfers/${id}`, data),
+  ship: (id, data) => api.post(`/stock-transfers/${id}/ship`, data),
+  receive: (id, data) => api.post(`/stock-transfers/${id}/receive`, data),
+  approve: (id, data) => api.post(`/stock-transfers/${id}/approve`, data),
+  cancel: (id) => api.delete(`/stock-transfers/${id}`),
+};
+
+export const analyticsAPI = {
+  getStockOverview: (params) => api.get('/analytics/stock-overview', { params }),
+  getStockMovement: (params) => api.get('/analytics/stock-movement', { params }),
+  getLowStockAlerts: (params) => api.get('/analytics/low-stock-alerts', { params }),
+  getPurchaseAnalytics: (params) =>
+    api.get('/analytics/purchase-analytics', { params }),
+  getInventoryValue: (params) => api.get('/analytics/inventory-value', { params }),
+};
+
+export const uploadAPI = {
+  single: (formData) =>
+    api.post('/upload/single', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  gallery: (formData) =>
+    api.post('/upload/gallery', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+  delete: (publicId) => api.delete(`/upload/${encodeURIComponent(publicId)}`),
+};
+
 export const dashboardAPI = {
   getStats: () => api.get('/dashboard'),
 };
 
 export default api;
-
-
-// Reports & Analytics endpoints already available in the existing backend.
-export const analyticsAPI = {
-  getStockOverview: () => api.get('/analytics/stock-overview'),
-  getStockMovement: (params = {}) => api.get('/analytics/stock-movement', { params }),
-  getLowStockAlerts: () => api.get('/analytics/low-stock-alerts'),
-  getPurchaseAnalytics: (params = {}) => api.get('/analytics/purchase-analytics', { params }),
-  getInventoryValue: () => api.get('/analytics/inventory-value'),
-};

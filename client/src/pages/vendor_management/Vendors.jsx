@@ -17,7 +17,7 @@ import AddVendor from "../../components/vendor_management/AddVendor";
 import VendorDetail from "../../components/vendor_management/VendorDetail";
 import EditVendor from "../../components/vendor_management/EditVendor";
 
-import { API_URL } from "../../api/config";
+import { supplierAPI } from "../../api";
 const ITEMS_PER_PAGE = 10;
 
 const StatCard = ({ icon: Icon, label, value, iconBg, iconColor, delay = 0 }) => (
@@ -56,25 +56,16 @@ export default function Vendors() {
     totalPayables: 0,
   });
 
-  const getToken = () => localStorage.getItem("token");
-
   const fetchVendors = useCallback(async () => {
     try {
       setLoading(true);
-      const token = getToken();
       const params = new URLSearchParams();
       params.append("page", currentPage);
       params.append("limit", ITEMS_PER_PAGE);
       if (searchName) params.append("search", searchName);
       if (searchGSTIN) params.append("gstin", searchGSTIN);
 
-      const res = await fetch(`${API_URL}/suppliers?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await supplierAPI.getAll(params);
       if (data.success) {
         setVendors(data.suppliers || []);
         setTotalPages(data.pages || 1);
@@ -482,11 +473,7 @@ export default function Vendors() {
           onDelete={async (id) => {
             if (confirm("Are you sure you want to delete this vendor?")) {
               try {
-                const token = getToken();
-                await fetch(`${API_URL}/suppliers/${id}`, {
-                  method: "DELETE",
-                  headers: { Authorization: `Bearer ${token}` },
-                });
+                await supplierAPI.delete(id);
                 setVendors((prev) => prev.filter((v) => v._id !== id));
                 setView("list");
                 setSelectedVendor(null);

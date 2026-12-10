@@ -30,7 +30,7 @@ import EditStock from "../../components/stock_management/EditStock";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
-import { API_URL } from "../../api/config";
+import { productAPI } from "../../api";
 const ITEMS_PER_PAGE = 10;
 
 const StatCard = ({
@@ -244,14 +244,7 @@ const exportPDF = () => {
       if (categoryFilter !== "All Categories")
         params.append("category", categoryFilter);
 
-      const token = getToken();
-      const res = await fetch(`${API_URL}/products?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await productAPI.getAll(params);
       if (data.success) {
         setProducts(data.products || []);
         setTotalPages(data.pages || 1);

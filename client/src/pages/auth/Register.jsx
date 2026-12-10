@@ -4,8 +4,16 @@ import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
+const registrationRoles = [
+  'Manager',
+  'Billing Executive',
+  'Inventory Executive',
+  'Purchase Executive',
+  'Other Employee',
+];
+
 export default function Register() {
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: 'Staff' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', role: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -151,6 +159,23 @@ export default function Register() {
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
               </div>
+            </motion.div>
+
+            <motion.div variants={itemVariants}>
+              <label className="label" htmlFor="registration-role">Role</label>
+              <select
+                id="registration-role"
+                required
+                className="input"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+              >
+                <option value="" disabled>Select your role</option>
+                <option value="MD / Admin" disabled>MD / Admin (administrator assignment only)</option>
+                {registrationRoles.map((role) => (
+                  <option key={role} value={role}>{role}</option>
+                ))}
+              </select>
             </motion.div>
 
             <motion.div variants={itemVariants}>

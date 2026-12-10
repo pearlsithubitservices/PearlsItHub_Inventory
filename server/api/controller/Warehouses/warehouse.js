@@ -1,5 +1,7 @@
 const Warehouse = require("../../models/Warehouse");
 const WarehouseStock = require("../../models/WarehouseStock");
+const Product = require("../../models/Product");
+const StockHistory = require("../../models/StockHistory");
 
 const getWarehouses = async (req, res) => {
   try {
@@ -61,6 +63,89 @@ const getWarehouseStock = async (req, res) => {
   }
 };
 
+const setWarehouseProductStock = async (req, res) => {
+  try {
+    const quantity = Number(req.body.quantity);
+    if (!Number.isFinite(quantity) || quantity < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Quantity must be a non-negative number"
+      });
+    }
+
+    const [warehouse, product] = await Promise.all([
+      Warehouse.findById(req.params.id),
+      Product.findById(req.params.productId)
+    ]);
+
+    if (!warehouse) {
+      return res.status(404).json({ success: false, message: "Warehouse not found" });
+    }
+    if (!product) {
+      return res.status(404).json({ success: false, message: "Product not found" });
+    }
+
+    let warehouseStock = await WarehouseStock.findOne({
+      product: product._id,
+      warehouse: warehouse._id
+    });
+    const previousWarehouseQuantity = warehouseStock?.quantity || 0;
+    const quantityChange = quantity - previousWarehouseQuantity;
+    const stockTotals = await WarehouseStock.aggregate([
+      { $match: { product: product._id } },
+      { $group: { _id: null, quantity: { $sum: "$quantity" } } }
+    ]);
+    const previousStock = stockTotals[0]?.quantity
+      ?? product.currentStock
+      ?? product.stock
+      ?? 0;
+    const newStock = previousStock + quantityChange;
+
+    if (newStock < 0) {
+      return res.status(400).json({
+        success: false,
+        message: "The stock adjustment would make total inventory negative"
+      });
+    }
+
+    if (warehouseStock) {
+      warehouseStock.quantity = quantity;
+      warehouseStock.binLocation = req.body.binLocation || warehouseStock.binLocation;
+      await warehouseStock.save();
+    } else {
+      warehouseStock = await WarehouseStock.create({
+        product: product._id,
+        warehouse: warehouse._id,
+        quantity,
+        reorderLevel: product.reorderLevel || 10,
+        binLocation: req.body.binLocation || ""
+      });
+    }
+
+    product.currentStock = newStock;
+    product.stock = newStock;
+    await product.save();
+
+    const history = await StockHistory.create({
+      product: product._id,
+      warehouse: warehouse._id,
+      transactionType: "Adjustment",
+      quantityChange,
+      previousStock,
+      newStock,
+      unitPrice: product.purchasePrice,
+      totalValue: quantityChange * (product.purchasePrice || 0),
+      reference: req.body.reference,
+      notes: req.body.notes || "",
+      performedBy: req.user?._id
+    });
+
+    res.json({ success: true, product, warehouseStock, history });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 const createWarehouse = async (req, res) => {
   try {
     const warehouse = await Warehouse.create(req.body);
@@ -111,6 +196,7 @@ module.exports = {
   getWarehouses,
   getWarehouse,
   getWarehouseStock,
+  setWarehouseProductStock,
   createWarehouse,
   updateWarehouse,
   deleteWarehouse,

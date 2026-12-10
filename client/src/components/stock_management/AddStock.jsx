@@ -8,10 +8,10 @@ import {
   Package,
   X,
 } from "lucide-react";
+import { productAPI, stockEntryAPI, warehouseAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
-import { API_URL } from "../../api/config";
 
 const Field = ({ label, required, children }) => (
   <div>
@@ -64,19 +64,13 @@ export default function AddStock({ onBack, onStockAdded }) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const headers = {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        };
-
         const [warehouseRes, productRes] = await Promise.all([
-          fetch(`${API_URL}/warehouses`, { headers }),
-          fetch(`${API_URL}/products?limit=100`, { headers }),
+          warehouseAPI.getAll(),
+          productAPI.getAll({ limit: 100 }),
         ]);
 
-        const warehouseData = await warehouseRes.json();
-        const productData = await productRes.json();
+        const warehouseData = warehouseRes.data;
+        const productData = productRes.data;
 
         if (warehouseData.success)
           setWarehouses(warehouseData.warehouses || []);
@@ -176,14 +170,7 @@ export default function AddStock({ onBack, onStockAdded }) {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`${API_URL}/stock-entries`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
+      const { data } = await stockEntryAPI.create({
           ...formData,
           items: items
             .filter((item) => item.product)
@@ -197,10 +184,8 @@ export default function AddStock({ onBack, onStockAdded }) {
           totalCost,
           remarks,
           notes,
-        }),
       });
 
-      const data = await res.json();
       if (data.success) {
         if (onStockAdded) onStockAdded(data.stockEntry);
         onBack();

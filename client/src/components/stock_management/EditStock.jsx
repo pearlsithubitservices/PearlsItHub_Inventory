@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, Plus, Trash2, Upload, Save, Package } from "lucide-react";
+import { productAPI, warehouseAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
-import { API_URL } from "../../api/config";
 
 const Field = ({ label, required, children }) => (
   <div>
@@ -23,6 +23,7 @@ export default function EditStock({ product, onBack, onStockUpdated }) {
   const [saving, setSaving] = useState(false);
   const [warehouses, setWarehouses] = useState([]);
   const [products, setProducts] = useState([]);
+  const [productWarehouseStock, setProductWarehouseStock] = useState([]);
   const [showProductDropdown, setShowProductDropdown] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -56,23 +57,21 @@ export default function EditStock({ product, onBack, onStockUpdated }) {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const headers = {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        };
-
         const [warehouseRes, productRes] = await Promise.all([
-          fetch(`${API_URL}/warehouses`, { headers }),
-          fetch(`${API_URL}/products?limit=100`, { headers }),
+          warehouseAPI.getAll(),
+          productAPI.getAll({ limit: 100 }),
         ]);
+        const stockRes = product
+          ? await productAPI.getStock(product._id)
+          : null;
 
-        const warehouseData = await warehouseRes.json();
-        const productData = await productRes.json();
+        const warehouseData = warehouseRes.data;
+        const productData = productRes.data;
 
         if (warehouseData.success)
           setWarehouses(warehouseData.warehouses || []);
         if (productData.success) setProducts(productData.products || []);
+        setProductWarehouseStock(stockRes?.data.warehouseStock || []);
 
         // Pre-fill form with product data
         if (product) {
@@ -120,6 +119,22 @@ export default function EditStock({ product, onBack, onStockUpdated }) {
 
   const handleFormChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if (field === "warehouse" && product) {
+      const currentStock = productWarehouseStock.find(
+        (stock) => stock.warehouse?._id === value,
+      )?.quantity || 0;
+      setItems((prev) =>
+        prev.map((item, index) =>
+          index === 0
+            ? {
+                ...item,
+                quantity: currentStock,
+                totalCost: currentStock * (Number(item.unitCost) || 0),
+              }
+            : item,
+        ),
+      );
+    }
   };
 
   const handleItemChange = (index, field, value) => {
@@ -199,57 +214,22 @@ export default function EditStock({ product, onBack, onStockUpdated }) {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("token");
-
-      // Update product stock
-      if (product && items[0]?.product) {
-        const newStock = Number(items[0].quantity);
-        await fetch(`${API_URL}/products/${product._id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            currentStock: newStock,
-            warehouseLocation: formData.warehouse || product.warehouseLocation,
-            binLocation: formData.storageLocation || product.binLocation,
-          }),
-        });
+      if (!product || !items[0]?.product) {
+        throw new Error("Select a product to update stock");
       }
 
-      // Create stock entry record
-      const res = await fetch(`${API_URL}/stock-entries`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const { data } = await warehouseAPI.setProductStock(
+        formData.warehouse,
+        product._id,
+        {
+          quantity: Number(items[0].quantity),
+          binLocation: formData.storageLocation,
+          reference: formData.referenceNo,
+          notes: remarks || notes,
         },
-        body: JSON.stringify({
-          ...formData,
-          items: items
-            .filter((item) => item.product)
-            .map((item) => ({
-              product: item.product,
-              quantity: Number(item.quantity),
-              unitCost: Number(item.unitCost),
-              expiryDate: item.expiryDate || null,
-            })),
-          totalQuantity,
-          totalCost,
-          remarks,
-          notes,
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        if (onStockUpdated)
-          onStockUpdated({ ...product, currentStock: totalQuantity });
-        onBack();
-      } else {
-        alert(data.message || "Failed to update stock");
-      }
+      );
+      if (onStockUpdated) onStockUpdated(data.product);
+      onBack();
     } catch (err) {
       console.error("Failed to update stock:", err);
       alert("Failed to update stock");

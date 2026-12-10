@@ -14,6 +14,7 @@ app.use(express.json());
 
 // Routes
 app.use("/api/auth", require("./api/routes/Auth/auth"));
+app.use("/api/users", require("./api/routes/Users/users"));
 app.use("/api/products", require("./api/routes/Products/product"));
 app.use("/api/upload", require("./api/routes/Upload/upload"));
 app.use("/api/customers", require("./api/routes/Customers/customer"));
@@ -32,6 +33,10 @@ app.use(
   require("./api/routes/StockTransfers/stockTransfer"),
 );
 app.use("/api/stock-entries", require("./api/routes/StockEntries/stockEntry"));
+app.use(
+  "/api/inventory-maintenance",
+  require("./api/routes/InventoryMaintenance/inventoryMaintenance"),
+);
 app.use("/api/analytics", require("./api/routes/Analytics/analytics"));
 
 app.get("/", (req, res) => {

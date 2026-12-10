@@ -1,6 +1,39 @@
 const Order = require("../../models/Order");
 const Product = require("../../models/Product");
 const Customer = require("../../models/Customer");
+const StockHistory = require("../../models/StockHistory");
+
+const restoreOrderStock = async (order, performedBy) => {
+  const historyEntries = [];
+
+  for (const item of order.items) {
+    const product = await Product.findById(item.product);
+    if (!product) continue;
+
+    const previousStock = Math.max(product.currentStock || 0, product.stock || 0);
+    const newStock = previousStock + item.quantity;
+    product.currentStock = newStock;
+    product.stock = newStock;
+    await product.save();
+
+    const unitCost = product.purchasePrice || product.cost || 0;
+    historyEntries.push({
+      product: product._id,
+      transactionType: "Return",
+      quantityChange: item.quantity,
+      previousStock,
+      newStock,
+      unitPrice: unitCost,
+      totalValue: unitCost * item.quantity,
+      reference: order.orderNumber,
+      referenceModel: "Order",
+      performedBy,
+      notes: "Stock restored after order cancellation",
+    });
+  }
+
+  if (historyEntries.length) await StockHistory.insertMany(historyEntries);
+};
 
 const getOrders = async (req, res) => {
   try {
@@ -34,35 +67,67 @@ const getOrder = async (req, res) => {
 const createOrder = async (req, res) => {
   try {
     const { customer, items, tax, discount, paymentMethod, notes } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ message: "At least one order item is required." });
+    }
+
     let subtotal = 0;
     const processedItems = [];
+    const stockHistoryEntries = [];
+    const orderNumber = 'ORD-' + Date.now();
 
     for (const item of items) {
+      if (!item || !item.product) {
+        return res.status(400).json({ message: "Every order item must reference a product." });
+      }
+      const quantity = Number(item.quantity);
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        return res.status(400).json({ message: "Order quantities must be positive numbers." });
+      }
+
       const product = await Product.findById(item.product);
       if (!product) {
         return res.status(404).json({ message: `Product not found: ${item.product}` });
       }
-      if (product.stock < item.quantity) {
+      const availableStock = Math.max(product.currentStock || 0, product.stock || 0);
+      if (availableStock < quantity) {
         return res.status(400).json({ message: `Insufficient stock for ${product.name}` });
       }
-      const itemTotal = product.price * item.quantity;
+      const unitPrice = Number(product.price ?? product.sellingPrice);
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        return res.status(400).json({ message: `Product ${product.name} has an invalid selling price.` });
+      }
+      const itemTotal = unitPrice * quantity;
       subtotal += itemTotal;
       processedItems.push({
         product: product._id,
         name: product.name,
-        quantity: item.quantity,
-        price: product.price,
+        quantity,
+        price: unitPrice,
         total: itemTotal
       });
-      product.stock -= item.quantity;
+      const newStock = availableStock - quantity;
+      product.currentStock = newStock;
+      product.stock = product.currentStock;
       await product.save();
+      const unitCost = product.purchasePrice || product.cost || 0;
+      stockHistoryEntries.push({
+        product: product._id,
+        transactionType: "Sale",
+        quantityChange: -quantity,
+        previousStock: availableStock,
+        newStock,
+        unitPrice: unitCost,
+        totalValue: unitCost * quantity,
+        reference: orderNumber,
+        referenceModel: "Order",
+        performedBy: req.user._id,
+      });
     }
 
     const taxAmount = subtotal * (tax || 0) / 100;
     const discountAmount = subtotal * (discount || 0) / 100;
     const total = subtotal + taxAmount - discountAmount;
-
-    const orderNumber = 'ORD-' + Date.now();
 
     const order = await Order.create({
       orderNumber,
@@ -72,10 +137,17 @@ const createOrder = async (req, res) => {
       tax: taxAmount,
       discount: discountAmount,
       total,
-      paymentMethod,
+      paymentMethod: {
+        cash: "Cash",
+        card: "Card",
+        bank_transfer: "Bank_Transfer",
+        credit: "Credit"
+      }[String(paymentMethod).toLowerCase()] || paymentMethod,
       notes,
-      status: 'confirmed'
+      status: 'Confirmed'
     });
+
+    await StockHistory.insertMany(stockHistoryEntries);
 
     const customerDoc = await Customer.findById(customer);
     if (customerDoc) {
@@ -98,19 +170,29 @@ const updateOrderStatus = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    if (order.status === 'cancelled' && status !== 'cancelled') {
+    const normalizedStatus = String(status).toLowerCase();
+    const currentStatus = String(order.status).toLowerCase();
+    if (currentStatus === 'cancelled' && normalizedStatus !== 'cancelled') {
       return res.status(400).json({ message: 'Cannot update cancelled order' });
     }
-    if (status === 'cancelled' && order.status !== 'cancelled') {
-      for (const item of order.items) {
-        const product = await Product.findById(item.product);
-        if (product) {
-          product.stock += item.quantity;
-          await product.save();
-        }
-      }
+    if (normalizedStatus === 'cancelled' && currentStatus !== 'cancelled') {
+      await restoreOrderStock(order, req.user._id);
     }
-    order = await Order.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    const normalizedStatusValue = {
+      pending: "Pending",
+      confirmed: "Confirmed",
+      shipped: "Shipped",
+      delivered: "Delivered",
+      cancelled: "Cancelled"
+    }[normalizedStatus];
+    if (!normalizedStatusValue) {
+      return res.status(400).json({ message: "Invalid order status" });
+    }
+    order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status: normalizedStatusValue },
+      { new: true }
+    );
     res.json({ success: true, order });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -123,14 +205,8 @@ const deleteOrder = async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    if (order.status !== 'cancelled') {
-      for (const item of order.items) {
-        const product = await Product.findById(item.product);
-        if (product) {
-          product.stock += item.quantity;
-          await product.save();
-        }
-      }
+    if (String(order.status).toLowerCase() !== 'cancelled') {
+      await restoreOrderStock(order, req.user._id);
     }
     await order.remove();
     res.json({ success: true, message: 'Order deleted' });

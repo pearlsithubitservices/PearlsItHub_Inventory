@@ -9,13 +9,36 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('token');
-    const savedUser = localStorage.getItem('user');
-    if (savedToken && savedUser) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
+    let active = true;
+    const hydrateUser = async () => {
+      const savedToken = localStorage.getItem('token');
+      const savedUser = localStorage.getItem('user');
+      if (savedToken && savedUser) {
+        setToken(savedToken);
+        setUser(JSON.parse(savedUser));
+        try {
+          const response = await authAPI.getProfile();
+          if (active) {
+            setUser(response.data.user);
+            localStorage.setItem('user', JSON.stringify(response.data.user));
+          }
+        } catch (error) {
+          if (error.response?.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            if (active) {
+              setToken(null);
+              setUser(null);
+            }
+          } else {
+            console.error('Unable to refresh the authenticated user profile:', error);
+          }
+        }
+      }
+      if (active) setLoading(false);
+    };
+    hydrateUser();
+    return () => { active = false; };
   }, []);
 
   const login = async (email, password) => {

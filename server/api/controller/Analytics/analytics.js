@@ -1,53 +1,138 @@
+const mongoose = require("mongoose");
 const Product = require("../../models/Product");
 const StockHistory = require("../../models/StockHistory");
 const Purchase = require("../../models/Purchase");
 const WarehouseStock = require("../../models/WarehouseStock");
-const Warehouse = require("../../models/Warehouse");
+
+const stockQuantity = {
+  $ifNull: ["$currentStock", { $ifNull: ["$stock", 0] }],
+};
+const reorderQuantity = {
+  $ifNull: ["$reorderLevel", { $ifNull: ["$minStock", 0] }],
+};
+
+const createBadRequest = (message) => {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+};
+
+const getDateFilter = (query, field) => {
+  const filter = {};
+  let startDate;
+  let endDate;
+
+  if (query.startDate) {
+    startDate = new Date(query.startDate);
+    if (Number.isNaN(startDate.getTime())) {
+      throw createBadRequest("startDate must be a valid date.");
+    }
+    filter.$gte = startDate;
+  }
+
+  if (query.endDate) {
+    endDate = new Date(query.endDate);
+    if (Number.isNaN(endDate.getTime())) {
+      throw createBadRequest("endDate must be a valid date.");
+    }
+    filter.$lte = endDate;
+  }
+
+  if (startDate && endDate && startDate > endDate) {
+    throw createBadRequest("startDate cannot be later than endDate.");
+  }
+
+  return Object.keys(filter).length ? { [field]: filter } : {};
+};
+
+const getObjectIdFilter = (value, fieldName) => {
+  if (!value) return undefined;
+  if (!mongoose.isValidObjectId(value)) {
+    throw createBadRequest(`${fieldName} must be a valid id.`);
+  }
+  return new mongoose.Types.ObjectId(value);
+};
+
+const handleError = (res, error) =>
+  res.status(error.statusCode || 500).json({
+    success: false,
+    message: error.message,
+  });
+
+const normalizedTransactionType = {
+  $switch: {
+    branches: [
+      { case: { $eq: [{ $toLower: "$transactionType" }, "purchase"] }, then: "Purchase" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "sale"] }, then: "Sale" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "transfer"] }, then: "Transfer" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "adjustment"] }, then: "Adjustment" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "return"] }, then: "Return" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "damage"] }, then: "Damage" },
+      { case: { $eq: [{ $toLower: "$transactionType" }, "lost"] }, then: "Lost" },
+    ],
+    default: "Other",
+  },
+};
 
 const getStockOverview = async (req, res) => {
   try {
-    const totalProducts = await Product.countDocuments();
-    const totalStock = await Product.aggregate([
-      { $group: { _id: null, total: { $sum: '$currentStock' } } }
-    ]);
-
-    const lowStockProducts = await Product.countDocuments({
-      $expr: { $lte: ['$currentStock', '$reorderLevel'] }
-    });
-
-    const outOfStockProducts = await Product.countDocuments({ currentStock: 0 });
-
-    const stockByCategory = await Product.aggregate([
-      {
-        $group: {
-          _id: '$category',
-          totalStock: { $sum: '$currentStock' },
-          productCount: { $sum: 1 },
-          totalValue: { $sum: { $multiply: ['$currentStock', '$sellingPrice'] } }
-        }
-      },
-      { $sort: { totalValue: -1 } }
-    ]);
-
-    const stockByWarehouse = await WarehouseStock.aggregate([
-      {
-        $lookup: {
-          from: 'warehouses',
-          localField: 'warehouse',
-          foreignField: '_id',
-          as: 'warehouseInfo'
-        }
-      },
-      { $unwind: '$warehouseInfo' },
-      {
-        $group: {
-          _id: '$warehouse',
-          name: { $first: '$warehouseInfo.name' },
-          location: { $first: '$warehouseInfo.location' },
-          totalStock: { $sum: '$quantity' },
-          productCount: { $sum: 1 }
-        }
-      }
+    const [
+      totalProducts,
+      totalStock,
+      lowStockProducts,
+      outOfStockProducts,
+      stockByCategory,
+      stockByWarehouse,
+    ] = await Promise.all([
+      Product.countDocuments(),
+      Product.aggregate([
+        { $group: { _id: null, total: { $sum: stockQuantity } } },
+      ]),
+      Product.countDocuments({
+        $expr: { $lte: [stockQuantity, reorderQuantity] },
+      }),
+      Product.countDocuments({
+        $expr: { $lte: [stockQuantity, 0] },
+      }),
+      Product.aggregate([
+        {
+          $group: {
+            _id: "$category",
+            totalStock: { $sum: stockQuantity },
+            productCount: { $sum: 1 },
+            totalValue: {
+              $sum: {
+                $multiply: [
+                  stockQuantity,
+                  { $ifNull: ["$sellingPrice", "$price"] },
+                ],
+              },
+            },
+          },
+        },
+        { $sort: { totalValue: -1 } },
+      ]),
+      WarehouseStock.aggregate([
+        {
+          $lookup: {
+            from: "warehouses",
+            localField: "warehouse",
+            foreignField: "_id",
+            as: "warehouseInfo",
+          },
+        },
+        { $unwind: "$warehouseInfo" },
+        {
+          $group: {
+            _id: "$warehouse",
+            name: { $first: "$warehouseInfo.name" },
+            location: { $first: "$warehouseInfo.location" },
+            totalStock: { $sum: "$quantity" },
+            productCount: { $sum: 1 },
+          },
+        },
+        { $sort: { name: 1 } },
+      ]),
     ]);
 
     res.json({
@@ -58,181 +143,214 @@ const getStockOverview = async (req, res) => {
         lowStockProducts,
         outOfStockProducts,
         stockByCategory,
-        stockByWarehouse
-      }
+        stockByWarehouse,
+      },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleError(res, error);
   }
 };
 
 const getStockMovement = async (req, res) => {
   try {
-    const { startDate, endDate, productId, warehouseId } = req.query;
-
-    let matchQuery = {};
-    if (startDate || endDate) {
-      matchQuery.createdAt = {};
-      if (startDate) matchQuery.createdAt.$gte = new Date(startDate);
-      if (endDate) matchQuery.createdAt.$lte = new Date(endDate);
-    }
+    const matchQuery = {
+      ...getDateFilter(req.query, "createdAt"),
+    };
+    const productId = getObjectIdFilter(req.query.productId, "productId");
+    const warehouseId = getObjectIdFilter(req.query.warehouseId, "warehouseId");
     if (productId) matchQuery.product = productId;
     if (warehouseId) matchQuery.warehouse = warehouseId;
 
-    const movements = await StockHistory.aggregate([
+    const pipeline = [
       { $match: matchQuery },
-      {
-        $group: {
-          _id: {
-            date: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-            type: '$transactionType'
+      { $addFields: { reportTransactionType: normalizedTransactionType } },
+    ];
+    const [movements, byTransactionType] = await Promise.all([
+      StockHistory.aggregate([
+        ...pipeline,
+        {
+          $group: {
+            _id: {
+              date: {
+                $dateToString: {
+                  format: "%Y-%m-%d",
+                  date: "$createdAt",
+                  timezone: "UTC",
+                },
+              },
+              type: "$reportTransactionType",
+            },
+            count: { $sum: 1 },
+            totalQuantity: { $sum: { $abs: "$quantityChange" } },
+            totalValue: { $sum: { $abs: { $ifNull: ["$totalValue", 0] } } },
           },
-          count: { $sum: 1 },
-          totalQuantity: { $sum: '$quantityChange' },
-          totalValue: { $sum: '$totalValue' }
-        }
-      },
-      { $sort: { '_id.date': -1 } }
+        },
+        { $sort: { "_id.date": 1, "_id.type": 1 } },
+      ]),
+      StockHistory.aggregate([
+        ...pipeline,
+        {
+          $group: {
+            _id: "$reportTransactionType",
+            count: { $sum: 1 },
+            totalQuantity: { $sum: { $abs: "$quantityChange" } },
+            totalValue: { $sum: { $abs: { $ifNull: ["$totalValue", 0] } } },
+          },
+        },
+        { $sort: { totalQuantity: -1 } },
+      ]),
     ]);
 
-    const byTransactionType = await StockHistory.aggregate([
-      { $match: matchQuery },
-      {
-        $group: {
-          _id: '$transactionType',
-          count: { $sum: 1 },
-          totalQuantity: { $sum: { $abs: '$quantityChange' } },
-          totalValue: { $sum: { $abs: '$totalValue' } }
-        }
-      }
-    ]);
-
-    res.json({
-      success: true,
-      movements,
-      byTransactionType
-    });
+    res.json({ success: true, movements, byTransactionType });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleError(res, error);
   }
 };
 
 const getLowStockAlerts = async (req, res) => {
   try {
-    const lowStockProducts = await Product.find({
-      $expr: { $lte: ['$currentStock', '$reorderLevel'] }
-    }).select('name sku currentStock reorderLevel category brand supplier')
-      .populate('supplier', 'name contactPerson phone')
-      .sort({ currentStock: 1 })
-      .limit(50);
+    const products = await Product.aggregate([
+      {
+        $addFields: {
+          currentStock: stockQuantity,
+          reorderLevel: reorderQuantity,
+        },
+      },
+      { $match: { $expr: { $lte: ["$currentStock", "$reorderLevel"] } } },
+      { $sort: { currentStock: 1, name: 1 } },
+      { $limit: 50 },
+      {
+        $project: {
+          name: 1,
+          sku: 1,
+          currentStock: 1,
+          reorderLevel: 1,
+          category: 1,
+          brand: 1,
+          supplierId: { $ifNull: ["$supplierId", "$supplier"] },
+        },
+      },
+    ]);
 
-    res.json({ success: true, products: lowStockProducts });
+    res.json({ success: true, products });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleError(res, error);
   }
 };
 
 const getPurchaseAnalytics = async (req, res) => {
   try {
-    const { startDate, endDate } = req.query;
-    let matchQuery = {};
-
-    if (startDate || endDate) {
-      matchQuery.orderDate = {};
-      if (startDate) matchQuery.orderDate.$gte = new Date(startDate);
-      if (endDate) matchQuery.orderDate.$lte = new Date(endDate);
-    }
-
-    const purchaseStats = await Purchase.aggregate([
-      { $match: matchQuery },
-      {
-        $group: {
-          _id: '$status',
-          count: { $sum: 1 },
-          totalAmount: { $sum: '$totalAmount' }
-        }
-      }
+    const matchQuery = getDateFilter(req.query, "orderDate");
+    const [purchaseStats, topSuppliers] = await Promise.all([
+      Purchase.aggregate([
+        { $match: matchQuery },
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            totalAmount: { $sum: "$totalAmount" },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]),
+      Purchase.aggregate([
+        { $match: matchQuery },
+        {
+          $group: {
+            _id: "$supplier",
+            orderCount: { $sum: 1 },
+            totalSpent: { $sum: "$totalAmount" },
+          },
+        },
+        {
+          $lookup: {
+            from: "suppliers",
+            localField: "_id",
+            foreignField: "_id",
+            as: "supplierInfo",
+          },
+        },
+        { $unwind: "$supplierInfo" },
+        {
+          $project: {
+            _id: 1,
+            name: "$supplierInfo.name",
+            orderCount: 1,
+            totalSpent: 1,
+          },
+        },
+        { $sort: { totalSpent: -1 } },
+        { $limit: 10 },
+      ]),
     ]);
 
-    const topSuppliers = await Purchase.aggregate([
-      { $match: matchQuery },
-      {
-        $group: {
-          _id: '$supplier',
-          orderCount: { $sum: 1 },
-          totalSpent: { $sum: '$totalAmount' }
-        }
-      },
-      {
-        $lookup: {
-          from: 'suppliers',
-          localField: '_id',
-          foreignField: '_id',
-          as: 'supplierInfo'
-        }
-      },
-      { $unwind: '$supplierInfo' },
-      {
-        $project: {
-          _id: 1,
-          name: '$supplierInfo.name',
-          orderCount: 1,
-          totalSpent: 1
-        }
-      },
-      { $sort: { totalSpent: -1 } },
-      { $limit: 10 }
-    ]);
-
-    res.json({
-      success: true,
-      purchaseStats,
-      topSuppliers
-    });
+    res.json({ success: true, purchaseStats, topSuppliers });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleError(res, error);
   }
 };
 
 const getInventoryValue = async (req, res) => {
   try {
-    const inventoryValue = await Product.aggregate([
-      {
-        $project: {
-          category: 1,
-          brand: 1,
-          totalValue: { $multiply: ['$currentStock', '$sellingPrice'] },
-          costValue: { $multiply: ['$currentStock', '$purchasePrice'] }
-        }
-      },
-      {
-        $group: {
-          _id: null,
-          totalSellingValue: { $sum: '$totalValue' },
-          totalCostValue: { $sum: '$costValue' },
-          potentialProfit: { $sum: { $subtract: ['$totalValue', '$costValue'] } }
-        }
-      }
-    ]);
-
-    const valueByCategory = await Product.aggregate([
-      {
-        $group: {
-          _id: '$category',
-          totalValue: { $sum: { $multiply: ['$currentStock', '$sellingPrice'] } },
-          productCount: { $sum: 1 }
-        }
-      },
-      { $sort: { totalValue: -1 } }
+    const [inventoryValue, valueByCategory] = await Promise.all([
+      Product.aggregate([
+        {
+          $project: {
+            totalValue: {
+              $multiply: [
+                stockQuantity,
+                { $ifNull: ["$sellingPrice", "$price"] },
+              ],
+            },
+            costValue: {
+              $multiply: [
+                stockQuantity,
+                { $ifNull: ["$purchasePrice", "$cost"] },
+              ],
+            },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalSellingValue: { $sum: "$totalValue" },
+            totalCostValue: { $sum: "$costValue" },
+            potentialProfit: {
+              $sum: { $subtract: ["$totalValue", "$costValue"] },
+            },
+          },
+        },
+      ]),
+      Product.aggregate([
+        {
+          $group: {
+            _id: "$category",
+            totalValue: {
+              $sum: {
+                $multiply: [
+                  stockQuantity,
+                  { $ifNull: ["$sellingPrice", "$price"] },
+                ],
+              },
+            },
+            productCount: { $sum: 1 },
+          },
+        },
+        { $sort: { totalValue: -1 } },
+      ]),
     ]);
 
     res.json({
       success: true,
-      inventoryValue: inventoryValue[0] || {},
-      valueByCategory
+      inventoryValue: inventoryValue[0] || {
+        totalSellingValue: 0,
+        totalCostValue: 0,
+        potentialProfit: 0,
+      },
+      valueByCategory,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    handleError(res, error);
   }
 };
 
@@ -242,4 +360,6 @@ module.exports = {
   getLowStockAlerts,
   getPurchaseAnalytics,
   getInventoryValue,
+  getDateFilter,
+  getObjectIdFilter,
 };

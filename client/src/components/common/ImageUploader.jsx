@@ -1,9 +1,7 @@
 import { useState, useRef } from "react";
 import { Upload, X, Image as ImageIcon } from "lucide-react";
 
-import { API_URL as API_BASE } from "../../api/config";
-
-const API_URL = `${API_BASE}/upload`;
+import { uploadAPI } from "../../api";
 
 export function SingleImageUpload({ value, onChange, label = "Product Image" }) {
   const [uploading, setUploading] = useState(false);
@@ -14,17 +12,13 @@ export function SingleImageUpload({ value, onChange, label = "Product Image" }) 
     if (!file) return;
     setUploading(true);
     try {
-      const token = localStorage.getItem("token");
       const formData = new FormData();
       formData.append("image", file);
-      const res = await fetch(`${API_URL}/single`, {
-        method: "POST",
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: formData,
-      });
-      const data = await res.json();
+      const { data } = await uploadAPI.single(formData);
       if (data.success) {
         onChange({ url: data.url, publicId: data.publicId });
+      } else {
+        throw new Error(data.message || "Image upload failed");
       }
     } catch (err) {
       console.error("Upload failed:", err);
@@ -43,11 +37,7 @@ export function SingleImageUpload({ value, onChange, label = "Product Image" }) 
   const handleRemove = async () => {
     if (value?.publicId) {
       try {
-        const token = localStorage.getItem("token");
-        await fetch(`${API_URL}/${encodeURIComponent(value.publicId)}`, {
-          method: "DELETE",
-          headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
+        await uploadAPI.delete(value.publicId);
       } catch (err) {
         console.error("Delete failed:", err);
       }
@@ -118,17 +108,13 @@ export function GalleryImageUpload({ value = [], onChange, label = "Gallery Imag
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      const token = localStorage.getItem("token");
       const formData = new FormData();
       Array.from(files).forEach((file) => formData.append("images", file));
-      const res = await fetch(`${API_URL}/gallery`, {
-        method: "POST",
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: formData,
-      });
-      const data = await res.json();
+      const { data } = await uploadAPI.gallery(formData);
       if (data.success) {
         onChange([...value, ...data.images]);
+      } else {
+        throw new Error(data.message || "Image upload failed");
       }
     } catch (err) {
       console.error("Upload failed:", err);
@@ -148,11 +134,7 @@ export function GalleryImageUpload({ value = [], onChange, label = "Gallery Imag
     const img = value[index];
     if (img?.publicId) {
       try {
-        const token = localStorage.getItem("token");
-        await fetch(`${API_URL}/${encodeURIComponent(img.publicId)}`, {
-          method: "DELETE",
-          headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
+        await uploadAPI.delete(img.publicId);
       } catch (err) {
         console.error("Delete failed:", err);
       }

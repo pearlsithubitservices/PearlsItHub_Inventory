@@ -66,4 +66,6 @@ const purchaseSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+purchaseSchema.index({ orderDate: -1 });
+
 module.exports = mongoose.model("Purchase", purchaseSchema);

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Save, ArrowLeft } from "lucide-react";
 import { SingleImageUpload, GalleryImageUpload } from "../common/ImageUploader";
-import { API_URL } from "../../api/config";
+import { productAPI } from "../../api";
 
 const ACCENT = "#1e5fa5";
 const ACCENT_2 = "#0a57c4";
@@ -183,26 +183,7 @@ galleryImages: form.galleryImages || [],
       minStock: Number(form.reorderLevel) || 0,
     };
 
-    const token = localStorage.getItem("token");
-
-    const res = await fetch(`${API_URL}/products`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token
-          ? { Authorization: `Bearer ${token}` }
-          : {}),
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(
-        data.message || "Failed to add product"
-      );
-    }
+    const { data } = await productAPI.create(payload);
 
     if (onProductAdded) {
       onProductAdded(data.product);

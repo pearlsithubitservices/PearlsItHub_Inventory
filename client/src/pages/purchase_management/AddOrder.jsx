@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, Plus, Trash } from "lucide-react";
 
-import { API_URL } from "../../api/config";
+import { productAPI, purchaseAPI, supplierAPI, warehouseAPI } from "../../api";
 
 export default function AddOrder() {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export default function AddOrder() {
     paymentTerms: "Net 30",
     shippingPreference: "Standard",
     currency: "INR",
-    deliveryWarehouse: "Main Warehouse",
+    deliveryWarehouse: "",
     deliveryPerson: "",
     deliveryContact: "",
     deliveryAddress: "",
@@ -34,8 +34,6 @@ export default function AddOrder() {
     { product: "", name: "", sku: "", unit: "Nos", quantity: "", rate: "", discount: "", taxRate: "", amount: 0 },
   ]);
 
-  const getToken = () => localStorage.getItem("token");
-
   useEffect(() => {
     fetchSuppliers();
     fetchWarehouses();
@@ -44,11 +42,7 @@ export default function AddOrder() {
 
   const fetchSuppliers = async () => {
     try {
-      const token = getToken();
-      const res = await fetch(`${API_URL}/suppliers`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const { data } = await supplierAPI.getAll();
       if (data.success) setSuppliers(data.suppliers || []);
     } catch (err) {
       console.error("Failed to fetch suppliers:", err);
@@ -57,11 +51,7 @@ export default function AddOrder() {
 
   const fetchWarehouses = async () => {
     try {
-      const token = getToken();
-      const res = await fetch(`${API_URL}/warehouses`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const { data } = await warehouseAPI.getAll();
       if (data.success) setWarehouses(data.warehouses || []);
     } catch (err) {
       console.error("Failed to fetch warehouses:", err);
@@ -70,11 +60,7 @@ export default function AddOrder() {
 
   const fetchProducts = async () => {
     try {
-      const token = getToken();
-      const res = await fetch(`${API_URL}/products`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
+      const { data } = await productAPI.getAll({ limit: 100 });
       if (data.success) setProducts(data.products || []);
     } catch (err) {
       console.error("Failed to fetch products:", err);
@@ -148,7 +134,6 @@ export default function AddOrder() {
     setLoading(true);
 
     try {
-      const token = getToken();
       const totals = calculateTotals();
 
       const purchaseData = {
@@ -171,19 +156,10 @@ export default function AddOrder() {
         shippingCost: totals.shippingCost,
         totalAmount: totals.grandTotal,
         notes: form.notes,
-        status: "pending",
+        status: "Pending",
       };
 
-      const res = await fetch(`${API_URL}/purchases`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(purchaseData),
-      });
-
-      const data = await res.json();
+      const { data } = await purchaseAPI.create(purchaseData);
 
       if (data.success) {
         navigate("/purchase-orders");

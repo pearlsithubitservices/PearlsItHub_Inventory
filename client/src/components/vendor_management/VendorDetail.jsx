@@ -10,7 +10,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import { API_URL } from "../../api/config";
+import { purchaseAPI } from "../../api";
 const ITEMS_PER_PAGE = 10;
 
 export default function VendorDetail({ vendor, onBack, onEdit, onDelete }) {
@@ -26,8 +26,6 @@ export default function VendorDetail({ vendor, onBack, onEdit, onDelete }) {
   const [searchBrand, setSearchBrand] = useState("");
   const [searchDate, setSearchDate] = useState("");
 
-  const getToken = () => localStorage.getItem("token");
-
   useEffect(() => {
     if (activeTab === "products") {
       fetchPurchases();
@@ -37,20 +35,13 @@ export default function VendorDetail({ vendor, onBack, onEdit, onDelete }) {
   const fetchPurchases = async () => {
     try {
       setLoading(true);
-      const token = getToken();
       const params = new URLSearchParams();
       params.append("page", currentPage);
       params.append("limit", ITEMS_PER_PAGE);
       params.append("supplier", vendor._id);
       if (searchProduct) params.append("search", searchProduct);
 
-      const res = await fetch(`${API_URL}/purchases?${params.toString()}`, {
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      const data = await res.json();
+      const { data } = await purchaseAPI.getAll(params);
       if (data.success) {
         setPurchases(data.purchases || []);
         setTotalPages(data.pages || 1);

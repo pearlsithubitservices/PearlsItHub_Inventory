@@ -4,7 +4,6 @@ import {
   Activity,
   AlertTriangle,
   Boxes,
-  Building2,
   CalendarDays,
   Download,
   Package,
@@ -48,10 +47,20 @@ const dateInputValue = (date) => {
   return local.toISOString().slice(0, 10);
 };
 
-const getErrorMessage = (error) =>
-  error?.response?.data?.message ||
-  error?.message ||
-  "Unable to load report data. Please check the server connection and try again.";
+const dateBoundaryToIso = (date, isEndOfDay = false) =>
+  new Date(`${date}T${isEndOfDay ? "23:59:59.999" : "00:00:00"}`).toISOString();
+
+const getErrorMessage = (error) => {
+  if (error?.response?.status === 404) {
+    return "Backend endpoint not found. Check the analytics route configuration.";
+  }
+
+  return (
+    error?.response?.data?.message ||
+    error?.message ||
+    "Unable to load report data. Please check the server connection and try again."
+  );
+};
 
 function StatCard({ title, value, helper, icon: Icon, tone = "blue" }) {
   const tones = {
@@ -138,8 +147,8 @@ export default function Reports() {
     setRefreshing(true);
 
     const params = {};
-    if (startDate) params.startDate = `${startDate}T00:00:00.000`;
-    if (endDate) params.endDate = `${endDate}T23:59:59.999`;
+    if (startDate) params.startDate = dateBoundaryToIso(startDate);
+    if (endDate) params.endDate = dateBoundaryToIso(endDate, true);
 
     try {
       const results = await Promise.allSettled([
@@ -150,11 +159,28 @@ export default function Reports() {
         analyticsAPI.getInventoryValue(),
       ]);
 
-      const [overviewResult, movementResult, lowStockResult, purchaseResult, valueResult] = results;
-      const failures = results.filter((item) => item.status === "rejected");
+      const [
+        overviewResult,
+        movementResult,
+        lowStockResult,
+        purchaseResult,
+        valueResult,
+      ] = results;
+      const sectionResults = [
+        ["Inventory overview", overviewResult],
+        ["Stock movement", movementResult],
+        ["Low stock", lowStockResult],
+        ["Purchase analytics", purchaseResult],
+        ["Inventory valuation", valueResult],
+      ];
+      const failures = sectionResults.filter(([, result]) => result.status === "rejected");
 
       if (failures.length === results.length) {
-        throw failures[0].reason;
+        throw new Error(
+          failures
+            .map(([section, result]) => `${section}: ${getErrorMessage(result.reason)}`)
+            .join("; ")
+        );
       }
 
       setReport((current) => ({
@@ -194,9 +220,10 @@ export default function Reports() {
       }));
 
       if (failures.length) {
-        setError(
-          `${failures.length} report section(s) could not be refreshed. Showing available data where possible.`
-        );
+        const failedSections = failures
+          .map(([section, result]) => `${section}: ${getErrorMessage(result.reason)}`)
+          .join("; ");
+        setError(`${failures.length} report section(s) failed. ${failedSections}.`);
       }
     } catch (err) {
       setError(getErrorMessage(err));
@@ -323,7 +350,12 @@ export default function Reports() {
     >
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            Reports &amp; Analytics
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Inventory, stock movement, and purchasing insights.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-end gap-2 no-print">
@@ -558,13 +590,21 @@ export default function Reports() {
           {purchaseStatusData.length ? (
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={purchaseStatusData} margin={{ top: 8, right: 8, left: -18, bottom: 8 }}>
+                <BarChart data={purchaseStatusData} margin={{ top: 8, right: 72, left: -18, bottom: 8 }}>
                   <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                  <YAxis yAxisId="left" tick={{ fontSize: 10 }} />
+                  <YAxis yAxisId="orders" tick={{ fontSize: 10 }} />
+                  <YAxis
+                    yAxisId="amount"
+                    orientation="right"
+                    tick={{ fontSize: 10 }}
+                    tickFormatter={(value) => currency(value)}
+                    width={68}
+                  />
                   <Tooltip formatter={(value, name) => [name === "Purchase Amount" ? currency(value) : number(value), name]} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar yAxisId="left" dataKey="orders" name="Orders" fill="#2563eb" radius={[5, 5, 0, 0]} />
+                  <Bar yAxisId="orders" dataKey="orders" name="Orders" fill="#2563eb" radius={[5, 5, 0, 0]} />
+                  <Bar yAxisId="amount" dataKey="amount" name="Purchase Amount" fill="#10b981" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -635,8 +675,7 @@ export default function Reports() {
 
       <div className="rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 text-xs leading-5 text-blue-800">
         <strong>Report note:</strong> Inventory value and stock distribution show the current inventory snapshot.
-        Stock movement and purchase analytics use the selected date range. Sales revenue, customer profitability,
-        and cycle-count history are not shown because the existing analytics API does not currently provide those report datasets.
+        Stock movement and purchase analytics use the selected date range.
       </div>
     </motion.div>
   );
