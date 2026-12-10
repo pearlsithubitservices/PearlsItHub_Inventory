@@ -12,8 +12,9 @@ import Suppliers from './pages/vendor_management/Suppliers';
 import Customers from './pages/customer_management/Customers';
 import Orders from './pages/order_management/Orders';
 import ProductHistory from './pages/product_management/ProductHistory';
-import InventoryMaintenance from "./pages/inventory_management/InventoryMaintenance.jsx";
-
+import InventoryMaintenance from './pages/inventory_management/InventoryMaintenance.jsx';
+import CycleCount from './pages/inventory_management/CycleCount.jsx';
+import StockCount from './pages/inventory_management/StockCount.jsx';
 
 import StockInForm from './pages/product_management/StockInForm';
 import StockOutForm from './pages/product_management/StockOutForm';
@@ -30,7 +31,19 @@ import Dashboard from './pages/Dashboard';
 import Reports from './pages/reports/Reports';
 import UsersPage from './pages/user_management/Users';
 import Layout from './components/common/Layout';
+
 import { FileQuestion } from 'lucide-react';
+
+import InventoryExecutiveDashboard from './pages/dashboards/InventoryExecutiveDashboard';
+import BillingExecutiveDashboard from './pages/dashboards/BillingExecutiveDashboard';
+
+import NewBill from './pages/billing/NewBill';
+import BillsList from './pages/billing/BillsList';
+import BillDetails from './pages/billing/BillDetails';
+import Returns from './pages/billing/Returns';
+import Payments from './pages/billing/Payments';
+import BillingCustomers from './pages/billing/Customers';
+import ScanAndBill from './pages/billing/ScanAndBill';
 
 const Placeholder = ({ title, description, icon: Icon }) => (
   <motion.div
@@ -82,15 +95,17 @@ const ProtectedRoute = ({ children }) => {
 
 const ModuleProtectedRoute = ({ module, children }) => {
   const { user } = useAuth();
-  const isAdministrator = ["Admin", "Administrator"].includes(user?.role);
+
+  const isAdministrator = ['Admin', 'Administrator'].includes(user?.role);
+
   const hasAccess =
-    module === "User & Role Management"
+    module === 'User & Role Management'
       ? isAdministrator
       : isAdministrator ||
         user?.permissions?.some(
           (permission) =>
             permission.module === module &&
-            permission.actions?.includes("View"),
+            permission.actions?.includes('View'),
         );
 
   return hasAccess ? children : <Navigate to="/dashboard" replace />;
@@ -113,75 +128,251 @@ export default function App() {
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
 
-          <Route path="dashboard" element={<ModuleProtectedRoute module="Dashboard"><Dashboard /></ModuleProtectedRoute>} />
+          {/* Main Dashboard */}
+          <Route
+            path="dashboard"
+            element={
+              <ModuleProtectedRoute module="Dashboard">
+                <Dashboard />
+              </ModuleProtectedRoute>
+            }
+          />
 
-          <Route path="products" element={<ModuleProtectedRoute module="Product Management"><Products /></ModuleProtectedRoute>} />
-          <Route path="stock" element={<ModuleProtectedRoute module="Stock Management"><Stock /></ModuleProtectedRoute>} />
+          {/* Executive Dashboards */}
+          <Route
+            path="executive/inventory-executive-dashboard"
+            element={<InventoryExecutiveDashboard />}
+          />
 
-          <Route path="product-history" element={<ModuleProtectedRoute module="Stock Management"><ProductHistory /></ModuleProtectedRoute>} />
-          <Route path="product-history/:id" element={<ModuleProtectedRoute module="Stock Management"><ProductHistory /></ModuleProtectedRoute>} />
+          <Route
+            path="executive/billing"
+            element={<BillingExecutiveDashboard />}
+          />
 
-          <Route path="stock-in/new" element={<ModuleProtectedRoute module="Stock Management"><StockInForm /></ModuleProtectedRoute>} />
-          <Route path="stock-out/new" element={<ModuleProtectedRoute module="Stock Management"><StockOutForm /></ModuleProtectedRoute>} />
-          <Route path="stock-transfer/new" element={<ModuleProtectedRoute module="Stock Management"><StockTransferForm /></ModuleProtectedRoute>} />
+          {/* Billing Module */}
+          <Route path="billing/new" element={<NewBill />} />
+          <Route path="billing/bills" element={<BillsList />} />
+          <Route path="billing/bills/:id" element={<BillDetails />} />
+          <Route path="billing/returns" element={<Returns />} />
+          <Route path="billing/payments" element={<Payments />} />
+          <Route path="billing/customers" element={<BillingCustomers />} />
+          <Route path="billing/scan" element={<ScanAndBill />} />
 
-          <Route path="customer-return/new" element={<ModuleProtectedRoute module="Customer & Order Management"><CustomerReturnForm /></ModuleProtectedRoute>} />
-          <Route path="supplier-return/new" element={<ModuleProtectedRoute module="Stock Management"><SupplierReturnForm /></ModuleProtectedRoute>} />
-          <Route path="manual-adjustment/new" element={<ModuleProtectedRoute module="Stock Management"><ManualAdjustmentForm /></ModuleProtectedRoute>} />
-          <Route path="physical-audit/new" element={<ModuleProtectedRoute module="Inventory Audit"><PhysicalAuditForm /></ModuleProtectedRoute>} />
+          {/* Product and Stock Management */}
+          <Route
+            path="products"
+            element={
+              <ModuleProtectedRoute module="Product Management">
+                <Products />
+              </ModuleProtectedRoute>
+            }
+          />
 
-          <Route path="purchase-orders" element={<ModuleProtectedRoute module="Purchase Orders"><PurchaseOrders /></ModuleProtectedRoute>} />
-          <Route path="add-order" element={<ModuleProtectedRoute module="Purchase Orders"><AddOrder /></ModuleProtectedRoute>} />
+          <Route
+            path="stock"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <Stock />
+              </ModuleProtectedRoute>
+            }
+          />
 
-          <Route path="vendors" element={<ModuleProtectedRoute module="Vendors & Procurement"><Vendors /></ModuleProtectedRoute>} />
+          <Route
+            path="product-history"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <ProductHistory />
+              </ModuleProtectedRoute>
+            }
+          />
 
-          {/* Inventory Maintenance main page */}
+          <Route
+            path="product-history/:id"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <ProductHistory />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="stock-in/new"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <StockInForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="stock-out/new"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <StockOutForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="stock-transfer/new"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <StockTransferForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          {/* Returns and Adjustments */}
+          <Route
+            path="customer-return/new"
+            element={
+              <ModuleProtectedRoute module="Customer & Order Management">
+                <CustomerReturnForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="supplier-return/new"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <SupplierReturnForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="manual-adjustment/new"
+            element={
+              <ModuleProtectedRoute module="Stock Management">
+                <ManualAdjustmentForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="physical-audit/new"
+            element={
+              <ModuleProtectedRoute module="Inventory Audit">
+                <PhysicalAuditForm />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          {/* Purchase Management */}
+          <Route
+            path="purchase-orders"
+            element={
+              <ModuleProtectedRoute module="Purchase Orders">
+                <PurchaseOrders />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          <Route
+            path="add-order"
+            element={
+              <ModuleProtectedRoute module="Purchase Orders">
+                <AddOrder />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          {/* Vendor Management */}
+          <Route
+            path="vendors"
+            element={
+              <ModuleProtectedRoute module="Vendors & Procurement">
+                <Vendors />
+              </ModuleProtectedRoute>
+            }
+          />
+
+          {/* Inventory Maintenance */}
           <Route
             path="inventory-maintenance"
-            element={<ModuleProtectedRoute module="Inventory Maintenance"><InventoryMaintenance /></ModuleProtectedRoute>}
+            element={
+              <ModuleProtectedRoute module="Inventory Maintenance">
+                <InventoryMaintenance />
+              </ModuleProtectedRoute>
+            }
           />
 
           <Route
             path="inventory-maintenance/cycle-count"
-            element={<ModuleProtectedRoute module="Inventory Maintenance"><Navigate to="/inventory-maintenance?tab=cycle-count" replace /></ModuleProtectedRoute>}
+            element={
+              <ModuleProtectedRoute module="Inventory Maintenance">
+                <Navigate to="/inventory-maintenance?tab=cycle-count" replace />
+              </ModuleProtectedRoute>
+            }
           />
 
           <Route
             path="inventory-maintenance/stock-count"
-            element={<ModuleProtectedRoute module="Inventory Maintenance"><Navigate to="/inventory-maintenance?tab=stock-count" replace /></ModuleProtectedRoute>}
+            element={
+              <ModuleProtectedRoute module="Inventory Maintenance">
+                <Navigate to="/inventory-maintenance?tab=stock-count" replace />
+              </ModuleProtectedRoute>
+            }
           />
 
-          <Route path="warranty" element={<ModuleProtectedRoute module="Product Management"><Warranty /></ModuleProtectedRoute>} />
+          {/* Warranty */}
+          <Route
+            path="warranty"
+            element={
+              <ModuleProtectedRoute module="Product Management">
+                <Warranty />
+              </ModuleProtectedRoute>
+            }
+          />
 
+          {/* Audit */}
           <Route
             path="audit"
             element={
               <ModuleProtectedRoute module="Inventory Audit">
-              <Placeholder
-                title="Inventory Audit"
-                description="Comprehensive audit trails and reconciliation reports."
-                icon={FileQuestion}
-              />
+                <Placeholder
+                  title="Inventory Audit"
+                  description="Comprehensive audit trails and reconciliation reports."
+                  icon={FileQuestion}
+                />
               </ModuleProtectedRoute>
             }
           />
 
-          <Route path="reports" element={<ModuleProtectedRoute module="Reports & Analytics"><Reports /></ModuleProtectedRoute>} />
+          {/* Reports */}
+          <Route
+            path="reports"
+            element={
+              <ModuleProtectedRoute module="Reports & Analytics">
+                <Reports />
+              </ModuleProtectedRoute>
+            }
+          />
 
+          {/* Notifications */}
           <Route
             path="notifications"
             element={
               <ModuleProtectedRoute module="Dashboard">
-              <Placeholder
-                title="Notifications & Alerts"
-                description="Low stock alerts, expirations, and system notifications."
-                icon={FileQuestion}
-              />
+                <Placeholder
+                  title="Notifications & Alerts"
+                  description="Low stock alerts, expirations, and system notifications."
+                  icon={FileQuestion}
+                />
               </ModuleProtectedRoute>
             }
           />
 
-          <Route path="users" element={<ModuleProtectedRoute module="User & Role Management"><UsersPage /></ModuleProtectedRoute>} />
+          {/* User Management */}
+          <Route
+            path="users"
+            element={
+              <ModuleProtectedRoute module="User & Role Management">
+                <UsersPage />
+              </ModuleProtectedRoute>
+            }
+          />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -19,6 +19,7 @@ import {
   Globe,
   Menu,
   ChevronDown,
+  Receipt,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 
@@ -27,76 +28,71 @@ const pageMeta = {
     title: "Dashboard",
     subtitle: "Inventory Overview",
   },
-
+  "/executive/inventory-executive-dashboard": {
+    title: "Inventory Executive Dashboard",
+    subtitle:
+      "Your daily inventory operations, stock updates and assigned tasks.",
+  },
+  "/executive/billing": {
+    title: "Billing Executive Dashboard",
+    subtitle: "Your billing summary, sales performance and daily tasks.",
+  },
   "/products": {
     title: "Product Management",
     subtitle: "Manage, track, and optimize your inventory status in real-time.",
   },
-
   "/stock": {
     title: "Stock Management",
     subtitle:
       "Monitor, track, and update your inventory status with all contributors.",
   },
-
   "/product-history": {
     title: "Product Movement History",
     subtitle:
       "Track stock-in, stock-out, transfers and adjustments for every product across warehouses.",
   },
-
   "/purchase-orders": {
     title: "Purchase Orders",
     subtitle: "Create, track, and manage vendor purchase orders and receipts.",
   },
-
   "/add-order": {
     title: "Purchase Orders",
     subtitle: "Create, track, and manage vendor purchase orders and receipts.",
   },
-
   "/inventory-maintenance": {
     title: "Inventory Maintenance",
     subtitle: "Stock counts, cycle counts, and inventory adjustments.",
   },
-
   "/inventory-maintenance/cycle-count": {
     title: "Cycle Count",
     subtitle: "Manage and track cycle counts for inventory items.",
   },
-
   "/inventory-maintenance/stock-count": {
     title: "Stock Count",
     subtitle: "Manage and track physical stock counts.",
   },
-
   "/warranty": {
     title: "Warranty Tracking",
     subtitle: "Track product warranties, claims, and service contracts.",
   },
-
   "/vendors": {
     title: "Vendors & Procurement",
     subtitle:
       "Supplier database, procurement pipeline, and vendor performance.",
   },
-
   "/audit": {
     title: "Inventory Audit",
     subtitle: "Comprehensive audit trails and reconciliation reports.",
   },
-
   "/reports": {
     title: "Reports & Analytics",
     subtitle:
       "Advanced reporting, business intelligence, and custom dashboards.",
   },
-
   "/notifications": {
     title: "Notifications & Alerts",
     subtitle: "Low stock alerts, expirations, and system notifications.",
   },
-
   "/users": {
     title: "User & Role Management",
     subtitle: "Manage users, roles, permissions, and access control.",
@@ -113,21 +109,28 @@ const navItems = [
         label: "Dashboard",
         module: "Dashboard",
       },
-
+      {
+        path: "/executive/inventory-executive-dashboard",
+        icon: Warehouse,
+        label: "Inventory Executive Dashboard",
+      },
+      {
+        path: "/executive/billing",
+        icon: Receipt,
+        label: "Billing Executive Dashboard",
+      },
       {
         path: "/products",
         icon: Package,
         label: "Product Management",
         module: "Product Management",
       },
-
       {
         path: "/stock",
         icon: Warehouse,
         label: "Stock Management",
         module: "Stock Management",
       },
-
       {
         path: "/product-history",
         icon: History,
@@ -142,14 +145,12 @@ const navItems = [
           { path: "/product-history?tab=adjustments", label: "Adjustments" },
         ],
       },
-
       {
         path: "/purchase-orders",
         icon: ShoppingCart,
         label: "Purchase Orders",
         module: "Purchase Orders",
       },
-
       {
         path: "/inventory-maintenance",
         icon: Wrench,
@@ -166,42 +167,36 @@ const navItems = [
           },
         ],
       },
-
       {
         path: "/warranty",
         icon: ShieldCheck,
         label: "Warranty Tracking",
         module: "Product Management",
       },
-
       {
         path: "/vendors",
         icon: Building2,
         label: "Vendors & Procurement",
         module: "Vendors & Procurement",
       },
-
       {
         path: "/audit",
         icon: FileSearch,
         label: "Inventory Audit",
         module: "Inventory Audit",
       },
-
       {
         path: "/reports",
         icon: BarChart3,
         label: "Reports & Analytics",
         module: "Reports & Analytics",
       },
-
       {
         path: "/notifications",
         icon: Bell,
         label: "Notifications & Alerts",
         module: "Dashboard",
       },
-
       {
         path: "/users",
         icon: Users,
@@ -216,7 +211,9 @@ function LayoutContent() {
   const { logout, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
   const isAdministrator = ["Admin", "Administrator"].includes(user?.role);
+
   const canViewModule = (module) =>
     module === "User & Role Management"
       ? isAdministrator
@@ -224,11 +221,13 @@ function LayoutContent() {
         user?.permissions?.some(
           (permission) =>
             permission.module === module &&
-            permission.actions?.includes("View"),
+            permission.actions?.includes("View")
         );
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   const displayName = user?.name?.trim() || "User";
+
   const initials = displayName
     .split(/\s+/)
     .slice(0, 2)
@@ -243,22 +242,13 @@ function LayoutContent() {
 
   const meta = pageMeta[location.pathname] || {
     title:
-      navItems[0].items.find((i) => i.path === location.pathname)?.label ||
+      navItems[0].items.find((item) => item.path === location.pathname)?.label ||
       "Inventory System",
     subtitle: "Manage your inventory operations efficiently.",
   };
 
-  // Hide the global header title for Inventory Maintenance pages.
-  // Each of these pages already has its own heading.
   const isInventoryMaintenancePage =
     location.pathname.startsWith("/inventory-maintenance");
-
-  const toggleExpand = (path) => {
-    setExpandedItems((prev) => ({
-      ...prev,
-      [path]: !prev[path],
-    }));
-  };
 
   const pageVariants = {
     initial: { opacity: 0, y: 10 },
@@ -273,6 +263,7 @@ function LayoutContent() {
   const isActive = (path) => location.pathname === path;
 
   const sidebarWidth = sidebarCollapsed ? 72 : 240;
+
   return (
     <div
       className="flex h-screen overflow-hidden"
@@ -336,181 +327,190 @@ function LayoutContent() {
               </AnimatePresence>
 
               <div className="space-y-0.5">
-                {group.items.filter((item) => canViewModule(item.module)).map((item, index) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.path);
+                {group.items
+                  .filter(
+                    (item) => !item.module || canViewModule(item.module)
+                  )
+                  .map((item, index) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.path);
+                    const hasChildren =
+                      item.children && item.children.length > 0;
+                    const isExpanded = expandedItems[item.path];
 
-                  const hasChildren =
-                    item.children && item.children.length > 0;
+                    const isChildActive =
+                      hasChildren &&
+                      item.children.some((child) => {
+                        const [childPath, childSearch = ""] =
+                          child.path.split("?");
 
-                  const isExpanded = expandedItems[item.path];
+                        return (
+                          location.pathname === childPath &&
+                          location.search ===
+                            (childSearch ? `?${childSearch}` : "")
+                        );
+                      });
 
-                  const isChildActive =
-                    hasChildren &&
-                    item.children.some((child) => {
-                      const [childPath, childSearch = ""] =
-                        child.path.split("?");
+                    return (
+                      <motion.div
+                        key={item.path}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.03, duration: 0.3 }}
+                      >
+                        {hasChildren ? (
+                          <div>
+                            <motion.div
+                              whileHover={{
+                                x: sidebarCollapsed ? 0 : 4,
+                              }}
+                              whileTap={{ scale: 0.98 }}
+                              onClick={() => {
+                                if (!sidebarCollapsed) {
+                                  setExpandedItems((prev) => ({
+                                    ...prev,
+                                    [item.path]: true,
+                                  }));
+                                }
 
-                      return (
-                        location.pathname === childPath &&
-                        location.search ===
-                          (childSearch ? `?${childSearch}` : "")
-                      );
-                    });
-
-                  return (
-                    <motion.div
-                      key={item.path}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.03, duration: 0.3 }}
-                    >
-                      {hasChildren ? (
-                        <div>
-                          <motion.div
-                            whileHover={{ x: sidebarCollapsed ? 0 : 4 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => {
-                              if (!sidebarCollapsed) {
-                                setExpandedItems((prev) => ({
-                                  ...prev,
-                                  [item.path]: true,
-                                }));
-                              }
-
-                              navigate(item.path);
-                            }}
-                            className={`flex items-center ${
-                              sidebarCollapsed ? "justify-center" : "px-3"
-                            } py-2 rounded-lg cursor-pointer transition-all duration-200 ${
-                              active || isChildActive
-                                ? "bg-[#1e5fa5]/70 text-white shadow-lg shadow-black/10 border border-white/10"
-                                : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
-                            }`}
-                          >
-                            <div
-                              className={`transition-transform ${
+                                navigate(item.path);
+                              }}
+                              className={`flex items-center ${
+                                sidebarCollapsed ? "justify-center" : "px-3"
+                              } py-2 rounded-lg cursor-pointer transition-all duration-200 ${
                                 active || isChildActive
-                                  ? "text-white"
-                                  : "text-slate-400"
+                                  ? "bg-[#1e5fa5]/70 text-white shadow-lg shadow-black/10 border border-white/10"
+                                  : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
                               }`}
                             >
-                              <Icon size={16} />
-                            </div>
-
-                            {!sidebarCollapsed && (
-                              <>
-                                <span className="ml-2.5 font-medium text-[13px] flex-1 tracking-wide whitespace-nowrap">
-                                  {item.label}
-                                </span>
-
-                                <motion.div
-                                  animate={{
-                                    rotate: isExpanded ? 180 : 0,
-                                  }}
-                                  transition={{ duration: 0.2 }}
-                                >
-                                  <ChevronDown
-                                    size={14}
-                                    className="text-slate-400"
-                                  />
-                                </motion.div>
-                              </>
-                            )}
-                          </motion.div>
-
-                          <AnimatePresence>
-                            {isExpanded && !sidebarCollapsed && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.2 }}
-                                className="overflow-hidden"
+                              <div
+                                className={`transition-transform ${
+                                  active || isChildActive
+                                    ? "text-white"
+                                    : "text-slate-400"
+                                }`}
                               >
-                                <div className="pl-5 py-1 space-y-0.5">
-                                  {item.children.map((child) => {
-                                    const [childPath, childSearch = ""] =
-                                      child.path.split("?");
+                                <Icon size={16} />
+                              </div>
 
-                                    const childActive =
-                                      location.pathname === childPath &&
-                                      location.search ===
-                                        (childSearch
-                                          ? `?${childSearch}`
-                                          : "");
+                              {!sidebarCollapsed && (
+                                <>
+                                  <span className="ml-2.5 font-medium text-[13px] flex-1 tracking-wide whitespace-nowrap">
+                                    {item.label}
+                                  </span>
 
-                                    return (
-                                      <Link key={child.path} to={child.path}>
-                                        <motion.div
-                                          whileHover={{ x: 3 }}
-                                          whileTap={{ scale: 0.98 }}
-                                          className={`flex items-center px-3 py-1.5 rounded-md text-[12px] font-medium transition-all duration-200 ${
-                                            childActive
-                                              ? "bg-white/15 text-white"
-                                              : "text-slate-400 hover:text-white hover:bg-white/5"
-                                          }`}
-                                        >
-                                          <div
-                                            className={`w-1.5 h-1.5 rounded-full mr-2 ${
-                                              childActive
-                                                ? "bg-white"
-                                                : "bg-slate-500"
-                                            }`}
-                                          />
-                                          {child.label}
-                                        </motion.div>
-                                      </Link>
-                                    );
-                                  })}
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      ) : (
-                        <Link
-                          to={item.path}
-                          title={sidebarCollapsed ? item.label : ""}
-                        >
-                          <motion.div
-                            whileHover={{ x: sidebarCollapsed ? 0 : 4 }}
-                            whileTap={{ scale: 0.98 }}
-                            className={`flex items-center ${
-                              sidebarCollapsed ? "justify-center" : "px-3"
-                            } py-2 rounded-lg cursor-pointer transition-all duration-200 ${
-                              active
-                                ? "bg-[#1e5fa5]/70 text-white shadow-lg shadow-black/10 border border-white/10"
-                                : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
-                            }`}
-                          >
-                            <div
-                              className={`transition-transform ${
-                                active ? "text-white" : "text-slate-400"
-                              }`}
-                            >
-                              <Icon size={16} />
-                            </div>
+                                  <motion.div
+                                    animate={{
+                                      rotate: isExpanded ? 180 : 0,
+                                    }}
+                                    transition={{ duration: 0.2 }}
+                                  >
+                                    <ChevronDown
+                                      size={14}
+                                      className="text-slate-400"
+                                    />
+                                  </motion.div>
+                                </>
+                              )}
+                            </motion.div>
 
                             <AnimatePresence>
-                              {!sidebarCollapsed && (
-                                <motion.span
-                                  initial={{ opacity: 0, width: 0 }}
-                                  animate={{ opacity: 1, width: "auto" }}
-                                  exit={{ opacity: 0, width: 0 }}
+                              {isExpanded && !sidebarCollapsed && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: "auto", opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
                                   transition={{ duration: 0.2 }}
-                                  className="ml-2.5 font-medium text-[13px] flex-1 tracking-wide overflow-hidden whitespace-nowrap"
+                                  className="overflow-hidden"
                                 >
-                                  {item.label}
-                                </motion.span>
+                                  <div className="pl-5 py-1 space-y-0.5">
+                                    {item.children.map((child) => {
+                                      const [childPath, childSearch = ""] =
+                                        child.path.split("?");
+
+                                      const childActive =
+                                        location.pathname === childPath &&
+                                        location.search ===
+                                          (childSearch
+                                            ? `?${childSearch}`
+                                            : "");
+
+                                      return (
+                                        <Link
+                                          key={child.path}
+                                          to={child.path}
+                                        >
+                                          <motion.div
+                                            whileHover={{ x: 3 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            className={`flex items-center px-3 py-1.5 rounded-md text-[12px] font-medium transition-all duration-200 ${
+                                              childActive
+                                                ? "bg-white/15 text-white"
+                                                : "text-slate-400 hover:text-white hover:bg-white/5"
+                                            }`}
+                                          >
+                                            <div
+                                              className={`w-1.5 h-1.5 rounded-full mr-2 ${
+                                                childActive
+                                                  ? "bg-white"
+                                                  : "bg-slate-500"
+                                              }`}
+                                            />
+                                            {child.label}
+                                          </motion.div>
+                                        </Link>
+                                      );
+                                    })}
+                                  </div>
+                                </motion.div>
                               )}
                             </AnimatePresence>
-                          </motion.div>
-                        </Link>
-                      )}
-                    </motion.div>
-                  );
-                })}
+                          </div>
+                        ) : (
+                          <Link
+                            to={item.path}
+                            title={sidebarCollapsed ? item.label : ""}
+                          >
+                            <motion.div
+                              whileHover={{
+                                x: sidebarCollapsed ? 0 : 4,
+                              }}
+                              whileTap={{ scale: 0.98 }}
+                              className={`flex items-center ${
+                                sidebarCollapsed ? "justify-center" : "px-3"
+                              } py-2 rounded-lg cursor-pointer transition-all duration-200 ${
+                                active
+                                  ? "bg-[#1e5fa5]/70 text-white shadow-lg shadow-black/10 border border-white/10"
+                                  : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
+                              }`}
+                            >
+                              <div
+                                className={`transition-transform ${
+                                  active ? "text-white" : "text-slate-400"
+                                }`}
+                              >
+                                <Icon size={16} />
+                              </div>
+
+                              <AnimatePresence>
+                                {!sidebarCollapsed && (
+                                  <motion.span
+                                    initial={{ opacity: 0, width: 0 }}
+                                    animate={{ opacity: 1, width: "auto" }}
+                                    exit={{ opacity: 0, width: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="ml-2.5 font-medium text-[13px] flex-1 tracking-wide overflow-hidden whitespace-nowrap"
+                                  >
+                                    {item.label}
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            </motion.div>
+                          </Link>
+                        )}
+                      </motion.div>
+                    );
+                  })}
               </div>
             </div>
           ))}
@@ -594,7 +594,6 @@ function LayoutContent() {
             <Menu size={20} className="text-slate-600" />
           </button>
 
-          {/* Hide duplicate global title on Inventory Maintenance pages */}
           {!isInventoryMaintenancePage && (
             <div className="flex-1 min-w-0">
               <AnimatePresence mode="wait">
