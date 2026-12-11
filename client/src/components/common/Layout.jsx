@@ -158,6 +158,14 @@ const navItems = [
             path: "/inventory-maintenance?tab=stock-count",
             label: "Stock Count",
           },
+          {
+            path: "/inventory-maintenance?tab=adjustments",
+            label: "Adjustments",
+          },
+          {
+            path: "/inventory-maintenance?tab=adjustment-history",
+            label: "Adjustment History",
+          },
         ],
       },
 
@@ -206,7 +214,9 @@ function LayoutContent() {
   const navigate = useNavigate();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   const displayName = user?.name?.trim() || "User";
+
   const initials = displayName
     .split(/\s+/)
     .slice(0, 2)
@@ -226,8 +236,7 @@ function LayoutContent() {
     subtitle: "Manage your inventory operations efficiently.",
   };
 
-  // Hide the global header title for Inventory Maintenance pages.
-  // Each of these pages already has its own heading.
+  // Hide global header title on Inventory Maintenance pages.
   const isInventoryMaintenancePage =
     location.pathname.startsWith("/inventory-maintenance");
 
@@ -353,7 +362,7 @@ function LayoutContent() {
                               if (!sidebarCollapsed) {
                                 setExpandedItems((prev) => ({
                                   ...prev,
-                                  [item.path]: true,
+                                  [item.path]: !prev[item.path],
                                 }));
                               }
 

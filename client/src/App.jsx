@@ -2,7 +2,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from './context/AuthContext';
-
+import Notifications from "./pages/Notifications/Notifications";
 import Products from './pages/product_management/Products';
 import Stock from './pages/stock_management/Stock';
 import PurchaseOrders from './pages/purchase_management/PurchaseOrders';
@@ -116,7 +116,10 @@ export default function App() {
 
           <Route path="purchase-orders" element={<PurchaseOrders />} />
           <Route path="add-order" element={<AddOrder />} />
-
+          <Route
+  path="inventory-maintenance"
+  element={<InventoryMaintenance />}
+/>
           <Route path="vendors" element={<Vendors />} />
 
           {/* Inventory Maintenance main page */}
@@ -153,11 +156,8 @@ export default function App() {
           <Route
             path="notifications"
             element={
-              <Placeholder
-                title="Notifications & Alerts"
-                description="Low stock alerts, expirations, and system notifications."
-                icon={FileQuestion}
-              />
+              
+             <Notifications />
             }
           />
 
