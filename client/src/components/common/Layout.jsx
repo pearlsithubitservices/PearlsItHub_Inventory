@@ -32,6 +32,10 @@ const pageMeta = {
    title: "Inventory Executive Dashboard",
    subtitle: "Your daily inventory operations, stock updates and assigned tasks.",
   },
+  "/manager/dashboard": {
+    title: "Manager Dashboard",
+    subtitle: "Operations overview, sales, inventory and team updates.",
+  },
   "/executive/billing": {
   title: "Billing Executive Dashboard",
   subtitle: "Your billing summary, sales performance and daily tasks.",
@@ -129,6 +133,11 @@ const navItems = [
       path: "/executive/billing",
       icon: Receipt,
       label: "Billing Executive Dashboard",
+      },
+      {
+      path: "/manager/dashboard",
+      icon: LayoutDashboard,
+      label: "Manager Dashboard",
       },
       {
         path: "/products",
@@ -240,7 +249,8 @@ function LayoutContent() {
   // Each of these pages already has its own heading.
   const isInventoryMaintenancePage =
     location.pathname.startsWith("/inventory-maintenance");
-
+  const isManagerDashboard =
+    location.pathname === "/manager/dashboard";
   const toggleExpand = (path) => {
     setExpandedItems((prev) => ({
       ...prev,
@@ -592,7 +602,7 @@ function LayoutContent() {
           </button>
 
           {/* Hide duplicate global title on Inventory Maintenance pages */}
-          {!isInventoryMaintenancePage && (
+          {!isInventoryMaintenancePage && !isManagerDashboard && (
             <div className="flex-1 min-w-0">
               <AnimatePresence mode="wait">
                 <motion.h1

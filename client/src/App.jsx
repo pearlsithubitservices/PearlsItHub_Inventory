@@ -31,6 +31,7 @@ import Layout from './components/common/Layout';
 import { FileQuestion } from 'lucide-react';
 import InventoryExecutiveDashboard from "./pages/dashboards/InventoryExecutiveDashboard";
 import BillingExecutiveDashboard from "./pages/dashboards/BillingExecutiveDashboard";
+import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
 import NewBill from "./pages/billing/NewBill";
 import BillsList from "./pages/billing/BillsList";
 import BillDetails from "./pages/billing/BillDetails";
@@ -104,6 +105,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
 
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="manager/dashboard" element={<ManagerDashboard />} />
           <Route path="executive/inventory-executive-dashboard" element={<InventoryExecutiveDashboard />}/>
           <Route path="executive/billing" element={<BillingExecutiveDashboard />}/>
           <Route path="billing/new" element={<NewBill />} />
