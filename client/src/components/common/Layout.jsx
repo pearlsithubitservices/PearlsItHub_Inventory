@@ -33,6 +33,10 @@ const pageMeta = {
     subtitle:
       "Your daily inventory operations, stock updates and assigned tasks.",
   },
+  "/manager/dashboard": {
+    title: "Manager Dashboard",
+    subtitle: "Operations overview, sales, inventory and team updates.",
+  },
   "/executive/billing": {
     title: "Billing Executive Dashboard",
     subtitle: "Your billing summary, sales performance and daily tasks.",
@@ -124,6 +128,11 @@ const navItems = [
         path: "/executive/billing",
         icon: Receipt,
         label: "Billing Executive Dashboard",
+      },
+      {
+      path: "/manager/dashboard",
+      icon: LayoutDashboard,
+      label: "Manager Dashboard",
       },
       {
         path: "/products",
@@ -255,7 +264,8 @@ function LayoutContent() {
 
   const isInventoryMaintenancePage =
     location.pathname.startsWith("/inventory-maintenance");
-
+  const isManagerDashboard =
+    location.pathname === "/manager/dashboard";
   const pageVariants = {
     initial: { opacity: 0, y: 10 },
     animate: {
@@ -600,7 +610,9 @@ function LayoutContent() {
             <Menu size={20} className="text-slate-600" />
           </button>
 
-          {!isInventoryMaintenancePage && (
+          {/* Hide duplicate global title on Inventory Maintenance pages */}
+          {!isInventoryMaintenancePage && !isManagerDashboard && (
+
             <div className="flex-1 min-w-0">
               <AnimatePresence mode="wait">
                 <motion.h1

@@ -1,4 +1,5 @@
 
+
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "./context/AuthContext";
@@ -8,9 +9,23 @@ import { FileQuestion } from "lucide-react";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 
-// Dashboard and Layout
-import Dashboard from "./pages/Dashboard";
+// Common Layout
 import Layout from "./components/common/Layout";
+
+// Main Dashboard
+import Dashboard from "./pages/Dashboard";
+import ManagerDashboard from "./pages/dashboards/ManagerDashboard";
+import InventoryExecutiveDashboard from "./pages/dashboards/InventoryExecutiveDashboard";
+import BillingExecutiveDashboard from "./pages/dashboards/BillingExecutiveDashboard";
+
+// Billing Management
+import NewBill from "./pages/billing/NewBill";
+import BillsList from "./pages/billing/BillsList";
+import BillDetails from "./pages/billing/BillDetails";
+import Returns from "./pages/billing/Returns";
+import Payments from "./pages/billing/Payments";
+import BillingCustomers from "./pages/billing/Customers";
+import ScanAndBill from "./pages/billing/ScanAndBill";
 
 // Product Management
 import Products from "./pages/product_management/Products";
@@ -24,7 +39,7 @@ import ManualAdjustmentForm from "./pages/product_management/ManualAdjustmentFor
 import PhysicalAuditForm from "./pages/product_management/PhysicalAuditForm";
 import Warranty from "./pages/product_management/Warranty";
 
-// Stock and Warehouse
+// Stock and Warehouse Management
 import Stock from "./pages/stock_management/Stock";
 import WarehouseManagement from "./pages/warehouse_management/WarehouseManagement";
 
@@ -32,9 +47,11 @@ import WarehouseManagement from "./pages/warehouse_management/WarehouseManagemen
 import PurchaseOrders from "./pages/purchase_management/PurchaseOrders";
 import AddOrder from "./pages/purchase_management/AddOrder";
 
-// Vendor and Customer Management
+// Vendor Management
 import Vendors from "./pages/vendor_management/Vendors";
 import Suppliers from "./pages/vendor_management/Suppliers";
+
+// Customer and Order Management
 import Customers from "./pages/customer_management/Customers";
 import Orders from "./pages/order_management/Orders";
 
@@ -53,7 +70,7 @@ import AuditApproval from "./pages/inventory_audit/AuditApproval";
 import AuditReports from "./pages/inventory_audit/AuditReports";
 import AuditSettings from "./pages/inventory_audit/AuditSettings";
 
-// Reports and Users
+// Reports and User Management
 import Reports from "./pages/reports/Reports";
 import UsersPage from "./pages/user_management/Users";
 
@@ -133,19 +150,35 @@ export default function App() {
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
 
-          {/* Dashboard */}
+          {/* Dashboard Routes */}
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="manager/dashboard" element={<ManagerDashboard />} />
+          <Route
+            path="executive/inventory-executive-dashboard"
+            element={<InventoryExecutiveDashboard />}
+          />
+          <Route
+            path="executive/billing"
+            element={<BillingExecutiveDashboard />}
+          />
+
+          {/* Billing Routes */}
+          <Route path="billing/new" element={<NewBill />} />
+          <Route path="billing/bills" element={<BillsList />} />
+          <Route path="billing/bills/:id" element={<BillDetails />} />
+          <Route path="billing/returns" element={<Returns />} />
+          <Route path="billing/payments" element={<Payments />} />
+          <Route path="billing/customers" element={<BillingCustomers />} />
+          <Route path="billing/scan" element={<ScanAndBill />} />
 
           {/* Product Management */}
           <Route path="products" element={<Products />} />
+          <Route path="product-history" element={<ProductHistory />} />
+          <Route path="product-history/:id" element={<ProductHistory />} />
 
           {/* Stock Management */}
           <Route path="stock" element={<Stock />} />
           <Route path="warehouses" element={<WarehouseManagement />} />
-
-          {/* Product Movement History */}
-          <Route path="product-history" element={<ProductHistory />} />
-          <Route path="product-history/:id" element={<ProductHistory />} />
 
           {/* Stock Transactions */}
           <Route path="stock-in/new" element={<StockInForm />} />
@@ -185,11 +218,17 @@ export default function App() {
           {/* Warranty */}
           <Route path="warranty" element={<Warranty />} />
 
+          {/* Warehouse Management */}
+          {/* Route is declared above as /warehouses */}
+
           {/* Inventory Audit */}
           <Route path="audit" element={<InventoryAudit />} />
           <Route path="audit/list" element={<AuditList />} />
           <Route path="audit/create" element={<CreateAudit />} />
-          <Route path="audit/reconciliation" element={<AuditReconciliation />} />
+          <Route
+            path="audit/reconciliation"
+            element={<AuditReconciliation />}
+          />
           <Route path="audit/approval" element={<AuditApproval />} />
           <Route path="audit/reports" element={<AuditReports />} />
           <Route path="audit/settings" element={<AuditSettings />} />
