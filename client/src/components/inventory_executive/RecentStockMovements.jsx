@@ -106,7 +106,10 @@ export default function RecentStockMovements({
         setError("");
 
         const response =
-          await inventoryExecutiveApi.getRecentStockHistory();
+          await inventoryExecutiveApi.getRecentStockHistory({
+            startDate: dateFrom || undefined,
+            endDate: dateTo || undefined,
+          });
 
         if (!cancelled) {
           setMovements(response.data?.history || []);
@@ -129,7 +132,7 @@ export default function RecentStockMovements({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [dateFrom, dateTo]);
 
   const filteredMovements = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();

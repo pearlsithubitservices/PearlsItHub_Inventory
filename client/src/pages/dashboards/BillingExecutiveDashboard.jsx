@@ -1,6 +1,8 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { dashboardAPI } from "../../api";
 import {
   ShoppingCart,
   CalendarDays,
@@ -16,14 +18,54 @@ import BillingAlerts from "../../components/billing/BillingAlerts";
 import BillingQuickActions from "../../components/billing/BillingQuickActions";
 
 export default function BillingExecutiveDashboard() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [dateRange, setDateRange] = useState("30");
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
-  const dateLabels = {
-    "7": "Last 7 Days",
-    "30": "Last 30 Days",
-    "90": "Last 90 Days",
-  };
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setDashboard(null);
+    setError("");
+
+    dashboardAPI.getBillingSummary({ days: dateRange })
+      .then(({ data }) => {
+        if (!data?.success || !data.data) {
+          if (active) {
+            setError(data?.message || "The billing service returned an invalid response.");
+          }
+          return;
+        }
+        if (active) setDashboard(data.data);
+      })
+      .catch((requestError) => {
+        if (active) {
+          const status = requestError.response?.status;
+          if (status === 403) {
+            setError("Your account does not have permission to view billing dashboard data.");
+          } else if (!requestError.response) {
+            setError("Cannot reach the billing service. Make sure the backend is running, then try again.");
+          } else {
+            setError(
+              requestError.response?.data?.message ||
+                requestError.message ||
+                "Unable to load billing data. Please try again.",
+            );
+          }
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [dateRange, retryCount]);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -42,7 +84,7 @@ export default function BillingExecutiveDashboard() {
               </h1>
 
               <p className="mt-1 text-sm text-slate-500">
-                Welcome Executive
+                Welcome, {user?.name || "Billing Executive"}
               </p>
             </div>
           </div>
@@ -71,45 +113,63 @@ export default function BillingExecutiveDashboard() {
             </div>
 
             <button
-              onClick={() => navigate("/billing/new")}
+              onClick={() => navigate("/orders")}
               className="flex items-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-violet-800"
             >
               <ShoppingCart size={18} />
-              New Bill (POS)
+              New Bill
             </button>
           </div>
         </section>
 
-        {/* Sales Statistics */}
-        <section>
-          <BillingStatCards />
-        </section>
-
-        {/* Bills, Payments and Tasks */}
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <div className="xl:col-span-6">
-            <RecentBillsTable />
+        {loading && (
+          <p role="status" className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">
+            Loading billing data...
+          </p>
+        )}
+        {error && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={() => setRetryCount((count) => count + 1)}
+              className="rounded-lg border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 hover:bg-red-100"
+            >
+              Retry
+            </button>
           </div>
+        )}
+        {dashboard && !loading && !error && (
+          <>
+            <section>
+              <BillingStatCards stats={dashboard.stats} />
+            </section>
 
-          <div className="xl:col-span-3">
-            <PaymentSummary />
-          </div>
+            <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <div className="xl:col-span-6">
+                <RecentBillsTable bills={dashboard.recentBills} />
+              </div>
+              <div className="xl:col-span-3">
+                <PaymentSummary payments={dashboard.payments} />
+              </div>
+              <div className="xl:col-span-3">
+                <TodayTasks orderQueue={dashboard.orderQueue} />
+              </div>
+            </section>
 
-          <div className="xl:col-span-3">
-            <TodayTasks />
-          </div>
-        </section>
-
-        {/* Daily Target and Alerts */}
-        <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <div className="xl:col-span-5">
-            <DailyTarget />
-          </div>
-
-          <div className="xl:col-span-7">
-            <BillingAlerts />
-          </div>
-        </section>
+            <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <div className="xl:col-span-5">
+                <DailyTarget today={dashboard.today} />
+              </div>
+              <div className="xl:col-span-7">
+                <BillingAlerts
+                  inventoryAlerts={dashboard.inventoryAlerts}
+                  orderQueue={dashboard.orderQueue}
+                />
+              </div>
+            </section>
+          </>
+        )}
 
         {/* Quick Actions */}
         <section>

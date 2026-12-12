@@ -10,6 +10,7 @@ const roleSchema = new mongoose.Schema(
         actions: [{ type: String, enum: ["View", "Create", "Edit", "Delete", "Approve", "Export"] }],
       },
     ],
+    permissionsVersion: { type: Number, default: 0 },
     isSystem: { type: Boolean, default: false },
   },
   { timestamps: true },

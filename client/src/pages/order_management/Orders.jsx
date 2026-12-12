@@ -23,6 +23,13 @@ const statusStyle = (s) => ({
   cancelled: { bg: 'bg-red-100', text: 'text-red-700', icon: X },
 }[s] || { bg: 'bg-slate-100', text: 'text-slate-700', icon: Package });
 
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0));
+
 export default function Orders() {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
@@ -133,7 +140,8 @@ export default function Orders() {
 
   if (loading) return <div className="flex items-center justify-center h-full"><div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent" /></div>;
 
-  const totalRevenue = orders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0);
+  const activeOrders = orders.filter(o => o.status !== 'cancelled');
+  const totalRevenue = activeOrders.reduce((s, o) => s + o.total, 0);
   const pendingCount = orders.filter(o => o.status === 'pending').length;
 
   return (
@@ -153,8 +161,8 @@ export default function Orders() {
         {[
           { label: 'Total Orders', value: orders.length, icon: ShoppingCart, color: 'from-primary-500 to-indigo-600' },
           { label: 'Pending', value: pendingCount, icon: Clock, color: 'from-amber-500 to-orange-600' },
-          { label: 'Revenue', value: `$${totalRevenue.toFixed(0).toLocaleString()}`, icon: DollarSign, color: 'from-emerald-500 to-teal-600' },
-          { label: 'Avg Order', value: `$${(totalRevenue / (orders.length || 1)).toFixed(0)}`, icon: Package, color: 'from-purple-500 to-violet-600' },
+          { label: 'Revenue', value: formatCurrency(totalRevenue), icon: DollarSign, color: 'from-emerald-500 to-teal-600' },
+          { label: 'Avg Order', value: formatCurrency(totalRevenue / (activeOrders.length || 1)), icon: Package, color: 'from-purple-500 to-violet-600' },
         ].map((s, i) => (
           <motion.div key={s.label} whileHover={{ y: -3 }} className="card p-4 flex items-center gap-4">
             <motion.div animate={{ rotate: [0, 5, -5, 0] }} transition={{ delay: i * 0.1, duration: 4, repeat: Infinity }} className={`p-3 rounded-xl bg-gradient-to-br ${s.color} text-white shadow-lg`}>
@@ -221,7 +229,7 @@ export default function Orders() {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <div className="text-right sm:pr-4 sm:border-r border-slate-200">
                       <p className="text-xs text-slate-500">Total</p>
-                      <p className="text-2xl font-bold text-slate-800">${o.total?.toFixed(2)}</p>
+                      <p className="text-2xl font-bold text-slate-800">{formatCurrency(o.total)}</p>
                     </div>
                     <div className="flex gap-1.5 justify-center sm:justify-start">
                       <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => setViewOrder(o)} className="p-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg" title="View Details">
@@ -300,7 +308,7 @@ export default function Orders() {
                       >
                         <p className="text-sm font-semibold text-slate-800 truncate">{p.name}</p>
                         <div className="flex justify-between mt-1 text-xs">
-                          <span className="text-primary-600 font-medium">${p.price}</span>
+                          <span className="text-primary-600 font-medium">{formatCurrency(p.sellingPrice ?? p.price)}</span>
                           <span className={`${(p.currentStock ?? p.stock ?? 0) <= 3 ? 'text-amber-600' : 'text-slate-500'}`}>{p.currentStock ?? p.stock ?? 0} in stock</span>
                         </div>
                       </motion.button>
@@ -317,7 +325,7 @@ export default function Orders() {
                           {cart.map(i => (
                             <tr key={i.product} className="hover:bg-slate-50">
                               <td className="px-4 py-2.5 font-medium">{i.name}</td>
-                              <td className="px-4 py-2.5 text-right text-slate-600">${i.price.toFixed(2)}</td>
+                              <td className="px-4 py-2.5 text-right text-slate-600">{formatCurrency(i.price)}</td>
                               <td className="px-4 py-2.5">
                                 <div className="flex items-center justify-center gap-1">
                                   <button type="button" onClick={() => updateQty(i.product, i.quantity - 1)} className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">−</button>
@@ -325,16 +333,16 @@ export default function Orders() {
                                   <button type="button" onClick={() => updateQty(i.product, i.quantity + 1)} className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">+</button>
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-right font-semibold text-slate-800">${(i.price * i.quantity).toFixed(2)}</td>
+                              <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{formatCurrency(i.price * i.quantity)}</td>
                               <td className="px-2 py-2.5"><button type="button" onClick={() => setCart(cart.filter(x => x.product !== i.product))} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg">✕</button></td>
                             </tr>
                           ))}
                         </tbody>
                         <tfoot className="bg-slate-50 text-sm">
-                          <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Subtotal</td><td className="px-4 py-2 text-right font-semibold">${subtotal.toFixed(2)}</td><td></td></tr>
-                          {taxAmount > 0 && <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Tax ({orderForm.tax}%)</td><td className="px-4 py-2 text-right font-semibold text-amber-600">+${taxAmount.toFixed(2)}</td><td></td></tr>}
-                          {discountAmount > 0 && <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Discount ({orderForm.discount}%)</td><td className="px-4 py-2 text-right font-semibold text-emerald-600">−${discountAmount.toFixed(2)}</td><td></td></tr>}
-                          <tr><td colSpan={3} className="px-4 py-2.5 text-right text-lg font-bold text-slate-800">Total</td><td className="px-4 py-2.5 text-right text-xl font-bold text-primary-600">${grandTotal.toFixed(2)}</td><td></td></tr>
+                          <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Subtotal</td><td className="px-4 py-2 text-right font-semibold">{formatCurrency(subtotal)}</td><td></td></tr>
+                          {taxAmount > 0 && <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Tax ({orderForm.tax}%)</td><td className="px-4 py-2 text-right font-semibold text-amber-600">+{formatCurrency(taxAmount)}</td><td></td></tr>}
+                          {discountAmount > 0 && <tr><td colSpan={3} className="px-4 py-2 text-right text-slate-600">Discount ({orderForm.discount}%)</td><td className="px-4 py-2 text-right font-semibold text-emerald-600">−{formatCurrency(discountAmount)}</td><td></td></tr>}
+                          <tr><td colSpan={3} className="px-4 py-2.5 text-right text-lg font-bold text-slate-800">Total</td><td className="px-4 py-2.5 text-right text-xl font-bold text-primary-600">{formatCurrency(grandTotal)}</td><td></td></tr>
                         </tfoot>
                       </table>
                     </motion.div>
@@ -344,7 +352,7 @@ export default function Orders() {
               <div className="px-6 py-4 border-t border-slate-200 flex gap-3 bg-slate-50">
                 <button type="button" onClick={() => { setShowModal(false); setCart([]); }} className="btn-secondary flex-1">Cancel</button>
                 <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={submitOrder} disabled={!orderForm.customer || cart.length === 0} className="btn-primary flex-1">
-                  Place Order • ${grandTotal.toFixed(2)}
+                  Place Order • {formatCurrency(grandTotal)}
                 </motion.button>
               </div>
             </motion.div>
@@ -383,17 +391,17 @@ export default function Orders() {
                       <thead className="bg-slate-50"><tr><th className="px-4 py-2 text-left">Product</th><th className="px-4 py-2 text-center">Qty</th><th className="px-4 py-2 text-right">Price</th><th className="px-4 py-2 text-right">Total</th></tr></thead>
                       <tbody className="divide-y divide-slate-100">
                         {viewOrder.items?.map((i, idx) => (
-                          <tr key={idx}><td className="px-4 py-2.5">{i.name}</td><td className="px-4 py-2.5 text-center">×{i.quantity}</td><td className="px-4 py-2.5 text-right">${i.price?.toFixed(2)}</td><td className="px-4 py-2.5 text-right font-semibold">${(i.total || i.price * i.quantity).toFixed(2)}</td></tr>
+                          <tr key={idx}><td className="px-4 py-2.5">{i.name}</td><td className="px-4 py-2.5 text-center">×{i.quantity}</td><td className="px-4 py-2.5 text-right">{formatCurrency(i.price)}</td><td className="px-4 py-2.5 text-right font-semibold">{formatCurrency(i.total || i.price * i.quantity)}</td></tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-4 space-y-1.5 text-sm">
-                  <div className="flex justify-between"><span className="text-slate-600">Subtotal</span><span className="font-semibold">${viewOrder.subtotal?.toFixed(2)}</span></div>
-                  {viewOrder.tax > 0 && <div className="flex justify-between"><span className="text-slate-600">Tax</span><span className="font-semibold text-amber-600">+${viewOrder.tax?.toFixed(2)}</span></div>}
-                  {viewOrder.discount > 0 && <div className="flex justify-between"><span className="text-slate-600">Discount</span><span className="font-semibold text-emerald-600">−${viewOrder.discount?.toFixed(2)}</span></div>}
-                  <div className="flex justify-between pt-2 border-t border-slate-200 text-base"><span className="font-bold text-slate-800">Total</span><span className="font-bold text-primary-600 text-lg">${viewOrder.total?.toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-600">Subtotal</span><span className="font-semibold">{formatCurrency(viewOrder.subtotal)}</span></div>
+                  {viewOrder.tax > 0 && <div className="flex justify-between"><span className="text-slate-600">Tax</span><span className="font-semibold text-amber-600">+{formatCurrency(viewOrder.tax)}</span></div>}
+                  {viewOrder.discount > 0 && <div className="flex justify-between"><span className="text-slate-600">Discount</span><span className="font-semibold text-emerald-600">−{formatCurrency(viewOrder.discount)}</span></div>}
+                  <div className="flex justify-between pt-2 border-t border-slate-200 text-base"><span className="font-bold text-slate-800">Total</span><span className="font-bold text-primary-600 text-lg">{formatCurrency(viewOrder.total)}</span></div>
                 </div>
               </div>
               <div className="px-6 py-4 border-t border-slate-200 flex gap-3">

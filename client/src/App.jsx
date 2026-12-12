@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuth } from "./context/AuthContext";
 import { FileQuestion } from "lucide-react";
+import { getRoleHomePath } from "./utils/access";
 
 // Authentication
 import Login from "./pages/auth/Login";
@@ -73,6 +74,24 @@ import AuditSettings from "./pages/inventory_audit/AuditSettings";
 // Reports and User Management
 import Reports from "./pages/reports/Reports";
 import UsersPage from "./pages/user_management/Users";
+
+const RoleDashboard = () => {
+  const { user } = useAuth();
+  const homePath = getRoleHomePath(user);
+  if (homePath !== "/dashboard") {
+    return <Navigate to={homePath} replace />;
+  }
+  if (user?.role === "Other Employee") {
+    return (
+      <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <h1 className="text-2xl font-bold text-slate-900">Welcome, {user.name}</h1>
+        <p className="mt-2 text-slate-600">Your account is set up with {user.role} access.</p>
+        <p className="mt-5 text-sm text-slate-500">Contact your manager if you need access to additional modules.</p>
+      </div>
+    );
+  }
+  return <Dashboard />;
+};
 
 // Placeholder Component
 const Placeholder = ({ title, description, icon: Icon }) => (
@@ -151,7 +170,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
 
           {/* Dashboard Routes */}
-          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="dashboard" element={<RoleDashboard />} />
           <Route path="manager/dashboard" element={<ManagerDashboard />} />
           <Route
             path="executive/inventory-executive-dashboard"

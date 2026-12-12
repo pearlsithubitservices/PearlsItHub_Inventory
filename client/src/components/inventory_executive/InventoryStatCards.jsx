@@ -16,7 +16,12 @@ const formatNumber = (value) =>
 const formatCurrency = (value) =>
   `₹${formatNumber(value)}`;
 
-export default function InventoryStatCards({ onCardClick, activeFilter = "" }) {
+export default function InventoryStatCards({
+  onCardClick,
+  activeFilter = "",
+  dateFrom = "",
+  dateTo = "",
+}) {
   const [stats, setStats] = useState({
     totalProducts: 0,
     totalStock: 0,
@@ -30,6 +35,8 @@ export default function InventoryStatCards({ onCardClick, activeFilter = "" }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchStats = async () => {
       try {
         setLoading(true);
@@ -41,9 +48,14 @@ export default function InventoryStatCards({ onCardClick, activeFilter = "" }) {
           valueResponse,
         ] = await Promise.all([
           inventoryExecutiveApi.getStockOverview(),
-          inventoryExecutiveApi.getStockMovements(),
+          inventoryExecutiveApi.getStockMovements({
+            startDate: dateFrom || undefined,
+            endDate: dateTo || undefined,
+          }),
           inventoryExecutiveApi.getInventoryValue(),
         ]);
+
+        if (cancelled) return;
 
         const overview = overviewResponse.data?.overview || {};
         const movements = movementResponse.data?.byTransactionType || [];
@@ -75,14 +87,22 @@ export default function InventoryStatCards({ onCardClick, activeFilter = "" }) {
         });
       } catch (err) {
         console.error("Inventory statistics error:", err);
-        setError("Unable to load inventory statistics.");
+        if (!cancelled) {
+          setError("Unable to load inventory statistics.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchStats();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dateFrom, dateTo]);
 
   const cards = [
     {

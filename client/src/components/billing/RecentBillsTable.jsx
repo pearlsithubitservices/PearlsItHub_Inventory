@@ -1,19 +1,33 @@
-
 import { ArrowRight, FileText } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const bills = [
-  { id: "BILL-1489", customer: "Ramesh Kumar", items: 3, amount: 2450, payment: "UPI", status: "Paid" },
-  { id: "BILL-1488", customer: "Priya S", items: 2, amount: 1200, payment: "Cash", status: "Paid" },
-  { id: "BILL-1487", customer: "Karthik M", items: 5, amount: 3780, payment: "Card", status: "Paid" },
-  { id: "BILL-1486", customer: "Satheesh R", items: 1, amount: 890, payment: "Cash", status: "Paid" },
-  { id: "BILL-1485", customer: "Saroja Devi", items: 4, amount: 4320, payment: "UPI", status: "Paid" },
-];
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0));
 
-const formatAmount = (amount) =>
-  `₹${amount.toLocaleString("en-IN")}`;
+const formatDate = (date) => {
+  const value = new Date(date);
+  return Number.isNaN(value.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(value);
+};
 
-export default function RecentBillsTable() {
+const formatStatus = (status) => {
+  if (status === "Delivered" || status === "Confirmed") {
+    return "bg-emerald-100 text-emerald-800";
+  }
+  if (status === "Cancelled") return "bg-red-100 text-red-800";
+  if (status === "Pending") return "bg-amber-100 text-amber-800";
+  return "bg-slate-100 text-slate-700";
+};
+
+export default function RecentBillsTable({ bills }) {
   const navigate = useNavigate();
 
   return (
@@ -21,13 +35,13 @@ export default function RecentBillsTable() {
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <FileText className="text-violet-600" size={22} />
-          <h3 className="text-lg font-bold text-slate-900">
-            Recent Bills
-          </h3>
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">Recent Bills</h3>
+            <p className="text-xs text-slate-500">Most recent bills in the selected period (up to 10)</p>
+          </div>
         </div>
-
         <button
-          onClick={() => navigate("/billing/bills")}
+          onClick={() => navigate("/orders")}
           className="flex items-center gap-1 text-sm font-semibold text-violet-700 hover:text-violet-900"
         >
           View All <ArrowRight size={16} />
@@ -35,41 +49,70 @@ export default function RecentBillsTable() {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[570px] text-left text-sm">
+        <table className="w-full min-w-[1120px] text-left text-sm">
           <thead>
             <tr className="bg-slate-50 text-xs text-slate-600">
               <th className="rounded-l-lg px-3 py-3">Invoice No.</th>
+              <th className="px-3 py-3">Date</th>
               <th className="px-3 py-3">Customer</th>
               <th className="px-3 py-3">Items</th>
-              <th className="px-3 py-3">Amount</th>
+              <th className="px-3 py-3">Subtotal</th>
+              <th className="px-3 py-3">Tax</th>
+              <th className="px-3 py-3">Discount</th>
+              <th className="px-3 py-3">Total</th>
               <th className="px-3 py-3">Payment</th>
               <th className="rounded-r-lg px-3 py-3">Status</th>
             </tr>
           </thead>
-
           <tbody>
             {bills.map((bill) => (
-              <tr
-                key={bill.id}
-                onClick={() => navigate(`/billing/bills/${bill.id}`)}
-                className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-violet-50/50"
-              >
-                <td className="px-3 py-3 font-semibold text-slate-800">
-                  {bill.id}
+              <tr key={bill._id} className="border-b border-slate-100 last:border-0 align-top">
+                <td className="px-3 py-3 font-semibold text-violet-700">
+                  <button type="button" onClick={() => navigate("/orders")} className="hover:underline">
+                    {bill.orderNumber || "Invoice"}
+                  </button>
                 </td>
-                <td className="px-3 py-3 text-slate-600">{bill.customer}</td>
-                <td className="px-3 py-3 text-slate-600">{bill.items}</td>
-                <td className="px-3 py-3 font-semibold text-slate-800">
-                  {formatAmount(bill.amount)}
+                <td className="whitespace-nowrap px-3 py-3 text-slate-600">{formatDate(bill.createdAt)}</td>
+                <td className="px-3 py-3 text-slate-700">
+                  <p className="font-semibold">{bill.customer?.name || "Customer unavailable"}</p>
+                  {bill.customer?.phone && <p className="text-xs text-slate-500">{bill.customer.phone}</p>}
+                  {bill.customer?.email && <p className="text-xs text-slate-500">{bill.customer.email}</p>}
                 </td>
-                <td className="px-3 py-3 text-slate-600">{bill.payment}</td>
+                <td className="max-w-64 px-3 py-3 text-slate-600">
+                  {bill.items?.length ? (
+                    <ul className="space-y-1">
+                      {bill.items.map((item, index) => (
+                        <li key={`${bill._id}-${index}`}>
+                          <span className="font-medium text-slate-800">{item.name || "Item"}</span>
+                          <span className="block text-xs">
+                            {item.quantity} × {formatCurrency(item.price)} = {
+                              formatCurrency(item.total ?? Number(item.quantity || 0) * Number(item.price || 0))
+                            }
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : "No item details"}
+                </td>
+                <td className="whitespace-nowrap px-3 py-3 text-slate-700">{formatCurrency(bill.subtotal)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-slate-700">{formatCurrency(bill.tax)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-slate-700">{formatCurrency(bill.discount)}</td>
+                <td className="whitespace-nowrap px-3 py-3 font-bold text-slate-900">{formatCurrency(bill.total)}</td>
+                <td className="px-3 py-3 text-slate-600">{bill.paymentMethod?.replace("_", " ") || "-"}</td>
                 <td className="px-3 py-3">
-                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">
-                    {bill.status}
+                  <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${formatStatus(bill.status)}`}>
+                    {bill.status || "Unknown"}
                   </span>
                 </td>
               </tr>
             ))}
+            {bills.length === 0 && (
+              <tr>
+                <td colSpan="10" className="px-3 py-8 text-center text-sm text-slate-500">
+                  No bills are recorded for this period. Billing totals above reflect the connected database.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
