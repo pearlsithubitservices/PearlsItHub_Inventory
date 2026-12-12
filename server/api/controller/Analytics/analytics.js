@@ -35,6 +35,9 @@ const getDateFilter = (query, field) => {
     if (Number.isNaN(endDate.getTime())) {
       throw createBadRequest("endDate must be a valid date.");
     }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(query.endDate)) {
+      endDate.setUTCHours(23, 59, 59, 999);
+    }
     filter.$lte = endDate;
   }
 
@@ -228,6 +231,30 @@ const getLowStockAlerts = async (req, res) => {
           category: 1,
           brand: 1,
           supplierId: { $ifNull: ["$supplierId", "$supplier"] },
+        },
+      },
+      {
+        $lookup: {
+          from: "suppliers",
+          localField: "supplierId",
+          foreignField: "_id",
+          as: "supplierInfo",
+        },
+      },
+      {
+        $addFields: {
+          supplier: { $arrayElemAt: ["$supplierInfo", 0] },
+        },
+      },
+      {
+        $project: {
+          name: 1,
+          sku: 1,
+          currentStock: 1,
+          reorderLevel: 1,
+          category: 1,
+          brand: 1,
+          supplier: { name: 1 },
         },
       },
     ]);

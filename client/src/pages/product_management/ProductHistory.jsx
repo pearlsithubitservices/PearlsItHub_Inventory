@@ -133,7 +133,7 @@ const addRoutes = {
   'Transfer': '/stock-transfer/new',
   'Return In': '/customer-return/new',
   'Supplier Return': '/supplier-return/new',
-  'Adjustment': '/manual-adjustment/new',
+  'Adjustment': '/inventory-maintenance?tab=adjustments',
   'Physical Audit': '/physical-audit/new',
 };
 

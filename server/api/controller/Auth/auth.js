@@ -1,7 +1,5 @@
 const User = require("../../models/User");
 const Role = require("../../models/Role");
-const { ensureDefaultRoles } = require("../Users/users");
-
 const selfRegistrationRoles = [
   "Manager",
   "Billing Executive",
@@ -48,7 +46,6 @@ const register = async (req, res) => {
     if (!selfRegistrationRoles.includes(role)) {
       return res.status(400).json({ message: "Select a role available for self-registration" });
     }
-    await ensureDefaultRoles();
     const userExists = await User.findOne({ email: email?.trim().toLowerCase() });
     if (userExists) return res.status(409).json({ message: 'User already exists' });
     const user = await User.create({

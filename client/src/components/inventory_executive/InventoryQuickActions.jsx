@@ -37,7 +37,7 @@ const actions = [
     title: "Stock Adjustment",
     subtitle: "Add / Reduce Stock",
     icon: ArrowLeftRight,
-    path: "/manual-adjustment/new",
+    path: "/inventory-maintenance?tab=adjustments",
   },
   {
     id: "product-lookup",

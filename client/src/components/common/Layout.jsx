@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Outlet, useLocation, Link, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, Link, useNavigate, Navigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -22,6 +22,12 @@ import {
   Receipt,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import {
+  canOpenRoleDashboard,
+  getModuleForPath,
+  getRoleHomePath,
+  isAdministrator,
+} from "../../utils/access";
 
 const pageMeta = {
   "/dashboard": {
@@ -119,11 +125,13 @@ const navItems = [
         path: "/executive/inventory-executive-dashboard",
         icon: Warehouse,
         label: "Inventory Executive Dashboard",
+        roles: ["Inventory Executive"],
       },
       {
         path: "/executive/billing",
         icon: Receipt,
         label: "Billing Executive Dashboard",
+        roles: ["Billing Executive"],
       },
       {
         path: "/products",
@@ -164,8 +172,16 @@ const navItems = [
         module: "Inventory Maintenance",
         children: [
           {
+            path: "/inventory-maintenance?tab=adjustments",
+            label: "Adjustments",
+          },
+          {
             path: "/inventory-maintenance?tab=cycle-count",
             label: "Cycle Count",
+          },
+          {
+            path: "/inventory-maintenance?tab=adjustment-history",
+            label: "Adjustment History",
           },
           {
             path: "/inventory-maintenance?tab=stock-count",
@@ -218,12 +234,10 @@ function LayoutContent() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isAdministrator = ["Admin", "Administrator"].includes(user?.role);
-
   const canViewModule = (module) =>
     module === "User & Role Management"
-      ? isAdministrator
-      : isAdministrator ||
+      ? isAdministrator(user)
+      : isAdministrator(user) ||
         user?.permissions?.some(
           (permission) =>
             permission.module === module &&
@@ -255,6 +269,14 @@ function LayoutContent() {
 
   const isInventoryMaintenancePage =
     location.pathname.startsWith("/inventory-maintenance");
+  const requiredModule = getModuleForPath(location.pathname);
+
+  if (
+    (requiredModule && !canViewModule(requiredModule)) ||
+    !canOpenRoleDashboard(user, location.pathname)
+  ) {
+    return <Navigate to={getRoleHomePath(user)} replace />;
+  }
 
   const pageVariants = {
     initial: { opacity: 0, y: 10 },
@@ -335,7 +357,11 @@ function LayoutContent() {
               <div className="space-y-0.5">
                 {group.items
                   .filter(
-                    (item) => !item.module || canViewModule(item.module)
+                    (item) =>
+                      (!item.module || canViewModule(item.module)) &&
+                      (!item.roles ||
+                        isAdministrator(user) ||
+                        item.roles.includes(user?.role))
                   )
                   .map((item, index) => {
                     const Icon = item.icon;

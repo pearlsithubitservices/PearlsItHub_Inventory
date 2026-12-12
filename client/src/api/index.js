@@ -163,6 +163,7 @@ export const uploadAPI = {
 
 export const dashboardAPI = {
   getStats: () => api.get('/dashboard'),
+  getBillingSummary: (params) => api.get('/dashboard/billing', { params }),
 };
 
 export default api;

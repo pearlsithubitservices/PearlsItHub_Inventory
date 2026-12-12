@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 
 import InventoryStatCards from "../../components/inventory_executive/InventoryStatCards";
 import RecentStockMovements from "../../components/inventory_executive/RecentStockMovements";
@@ -28,8 +29,8 @@ const getDateKey = (date) => {
 const InventoryExecutiveDashboard = ({
   onAction,
   onViewAll,
-  employeeName = "Ragavi M",
 }) => {
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [movementType, setMovementType] = useState("");
 
@@ -100,7 +101,7 @@ const InventoryExecutiveDashboard = ({
               </h2>
 
               <p className="text-xs text-slate-500">
-                Welcome, {employeeName}
+                Welcome, {user?.name || "Inventory Executive"}
               </p>
             </div>
           </div>
@@ -199,6 +200,8 @@ const InventoryExecutiveDashboard = ({
           <InventoryStatCards
             activeFilter={movementType}
             onCardClick={setMovementType}
+            dateFrom={activeDateFrom}
+            dateTo={activeDateTo}
           />
         </section>
 

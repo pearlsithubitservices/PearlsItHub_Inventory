@@ -1,7 +1,9 @@
 const Role = require("../models/Role");
 
 const isAdministrator = (user) =>
-  ["admin", "administrator"].includes(user?.role?.toLowerCase());
+  ["admin", "administrator", "md", "md / admin", "managing director"].includes(
+    user?.role?.trim().toLowerCase(),
+  );
 
 const hasPermission = (permissions, module, action) =>
   permissions?.some(

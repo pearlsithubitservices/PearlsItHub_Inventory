@@ -20,8 +20,16 @@ const getStockHistory = async (req, res) => {
 
     if (startDate || endDate) {
       query.createdAt = {};
-      if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        const parsedEndDate = new Date(endDate);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+          parsedEndDate.setUTCHours(23, 59, 59, 999);
+        }
+        query.createdAt.$lte = parsedEndDate;
+      }
     }
 
     const pageNum = Math.max(1, parseInt(page));

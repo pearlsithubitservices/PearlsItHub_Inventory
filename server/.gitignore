@@ -29,3 +29,9 @@ src/backend/whatsapp Automation backend/.env
 # Python generated files
 __pycache__/
 *.pyc
+
+# Local environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example

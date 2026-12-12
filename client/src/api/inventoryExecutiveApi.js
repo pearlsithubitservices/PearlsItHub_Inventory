@@ -8,8 +8,8 @@ export const inventoryExecutiveApi = {
   getStockMovements: (params = {}) =>
     analyticsAPI.getStockMovement(params),
 
-  getLowStockItems: () =>
-    analyticsAPI.getLowStockAlerts(),
+  getLowStockItems: (params = {}) =>
+    analyticsAPI.getLowStockAlerts(params),
 
   getPurchaseAnalytics: (params = {}) =>
     analyticsAPI.getPurchaseAnalytics(params),
@@ -19,10 +19,10 @@ export const inventoryExecutiveApi = {
   getPurchaseOrders: (params = {}) =>
   api.get("/purchases", { params }),
   
-  getRecentStockHistory: () =>
-  api.get("/stock-history", {
-    params: { page: 1, limit: 8 },
-  }),
+  getRecentStockHistory: (params = {}) =>
+    api.get("/stock-history", {
+      params: { page: 1, limit: 8, ...params },
+    }),
 };
 
 export default inventoryExecutiveApi;
